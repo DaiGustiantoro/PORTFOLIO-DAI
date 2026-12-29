@@ -1,0 +1,198 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #fbfbfc;
+  --surface: #f3f3f5;
+  --ink: #101114;
+  --blue: #0061ff;
+  --lime: #c6f135;
+  --purple: #6c5cff;
+  --green: #0fbf5f;
+  --orange: #ff6a00;
+  --teal: #0bb5a0;
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  overflow-x: clip;
+}
+
+@keyframes marqueeScroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes marqueeScrollReverse {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes ambientDrift1 {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(26px, -22px, 0) scale(1.06);
+  }
+}
+
+@keyframes ambientDrift2 {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-24px, 20px, 0) scale(1.05);
+  }
+}
+
+@keyframes statusPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.45);
+    opacity: 0.45;
+  }
+}
+
+.animate-marquee {
+  animation: marqueeScroll 30s linear infinite;
+}
+
+.animate-marquee-reverse {
+  animation: marqueeScrollReverse 34s linear infinite;
+}
+
+.animate-marquee:hover,
+.animate-marquee-reverse:hover {
+  animation-play-state: paused;
+}
+
+.ambient-orb-1 {
+  animation: ambientDrift1 14s ease-in-out infinite;
+}
+
+.ambient-orb-2 {
+  animation: ambientDrift2 17s ease-in-out infinite;
+}
+
+.status-dot-pulse {
+  animation: statusPulse 2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee,
+  .animate-marquee-reverse,
+  .ambient-orb-1,
+  .ambient-orb-2,
+  .status-dot-pulse {
+    animation: none !important;
+  }
+}
+
+/* ==================== FORMAL CV A4 SHEET ==================== */
+.cv-paper-sheet {
+  background: #ffffff !important;
+  color: #000000 !important;
+  width: 100%;
+  max-width: 210mm;
+  min-height: 297mm;
+  margin: 0 auto;
+  padding: 16mm 18mm;
+  box-sizing: border-box;
+  line-height: 1.42;
+  text-align: left;
+}
+
+.cv-paper-sheet *,
+.cv-paper-sheet *::before,
+.cv-paper-sheet *::after {
+  box-sizing: border-box;
+}
+
+.cv-paper-sheet a {
+  color: #000000;
+  text-decoration: none;
+}
+
+.cv-paper-sheet .cv-block {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+@page {
+  size: A4;
+  margin: 14mm 16mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  /* Sembunyikan seluruh antarmuka web saat mencetak */
+  body.printing-cv .no-print,
+  .no-print {
+    display: none !important;
+  }
+
+  /* Cetak hanya area #cv-print-sheet tanpa bayangan, rounded, atau halaman kosong */
+  body.printing-cv #root * {
+    visibility: hidden !important;
+  }
+
+  body.printing-cv #cv-print-sheet,
+  body.printing-cv #cv-print-sheet * {
+    visibility: visible !important;
+  }
+
+  body.printing-cv #cv-print-sheet {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .cv-paper-sheet {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+}
