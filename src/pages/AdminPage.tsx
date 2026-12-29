@@ -7,6 +7,7 @@ import {
   ExternalLink,
   FileText,
   FolderKanban,
+  LayoutDashboard,
   LogOut,
   RefreshCw,
   User,
@@ -17,6 +18,7 @@ import {
   seedInitialDataToSupabase,
 } from '../lib/portfolioService';
 import { navigateTo } from '../lib/router';
+import { useSiteContent } from '../lib/SiteContentContext';
 import { supabase } from '../lib/supabase';
 import type { PortfolioBundle } from '../lib/types';
 import { AchievementsTab } from '../components/admin/AchievementsTab';
@@ -25,8 +27,9 @@ import { CareerTab } from '../components/admin/CareerTab';
 import { CvSettingsTab } from '../components/admin/CvSettingsTab';
 import { ProfileTab } from '../components/admin/ProfileTab';
 import { ProjectsTab } from '../components/admin/ProjectsTab';
+import { SiteContentTab } from '../components/admin/siteContent/SiteContentTab';
 
-type AdminTab = 'profil' | 'cv' | 'karya' | 'karir' | 'pencapaian';
+type AdminTab = 'profil' | 'cv' | 'karya' | 'karir' | 'pencapaian' | 'konten';
 
 export function AdminPage() {
   const [authReady, setAuthReady] = useState(false);
@@ -45,6 +48,12 @@ export function AdminPage() {
   });
   const [loadErrors, setLoadErrors] = useState<string[]>([]);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const {
+    content: siteContent,
+    source: siteContentSource,
+    refreshSiteContent,
+    setContentKey,
+  } = useSiteContent();
 
   const notify = useCallback((kind: 'success' | 'error' | 'info', text: string) => {
     const id = Date.now() + Math.floor(Math.random() * 1000);
@@ -57,7 +66,7 @@ export function AdminPage() {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetchAdminPortfolio();
+      const [res] = await Promise.all([fetchAdminPortfolio(), refreshSiteContent()]);
       setBundle(res.data);
       setLoadErrors(res.errors);
     } catch (err) {
@@ -65,7 +74,7 @@ export function AdminPage() {
     } finally {
       setLoading(false);
     }
-  }, [notify]);
+  }, [notify, refreshSiteContent]);
 
   useEffect(() => {
     let mounted = true;
@@ -154,6 +163,11 @@ export function AdminPage() {
       label: 'Pencapaian',
       icon: <Award className="h-4 w-4" />,
       count: bundle.achievements.length,
+    },
+    {
+      id: 'konten',
+      label: 'Konten Web',
+      icon: <LayoutDashboard className="h-4 w-4" />,
     },
   ];
 
@@ -318,6 +332,22 @@ export function AdminPage() {
                 <AchievementsTab
                   achievements={bundle.achievements}
                   onAchievementsChanged={(ac) => setBundle((prev) => ({ ...prev, achievements: ac }))}
+                  notify={notify}
+                />
+              ) : null}
+              {tab === 'konten' ? (
+                <SiteContentTab
+                  siteContent={siteContent}
+                  source={siteContentSource}
+                  profileFullName={bundle.profile.full_name}
+                  profileNickname={bundle.profile.nickname}
+                  profileUniversity={bundle.profile.university}
+                  profileEmail={bundle.profile.email}
+                  profileWhatsapp={bundle.profile.whatsapp}
+                  profileLocation={bundle.profile.location}
+                  profileMajor={bundle.profile.major}
+                  socialLinks={bundle.social_links}
+                  onContentSaved={setContentKey}
                   notify={notify}
                 />
               ) : null}

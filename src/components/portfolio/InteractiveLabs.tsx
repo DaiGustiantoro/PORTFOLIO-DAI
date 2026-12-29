@@ -1,160 +1,236 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Pause, Play, SlidersHorizontal } from 'lucide-react';
-import { GRADING_PRESETS, TIMELINE_TRACKS, type TimelineClip } from '../../lib/portfolioContent';
+import { TIMELINE_TRACKS, type TimelineClip } from '../../lib/portfolioContent';
+import { useSiteContent } from '../../lib/SiteContentContext';
+import { safeUrl } from '../../lib/supabase';
 import { EASE_SMOOTH, Reveal, SectionLabel } from './MotionPrimitives';
 
 export function ColorGradingLab() {
+  const { content } = useSiteContent();
+  const cfg = content.color_grading;
+
+  const visiblePresets = useMemo(
+    () => (cfg.presets || []).filter((p) => p.enabled !== false),
+    [cfg.presets]
+  );
+
   const [presetIdx, setPresetIdx] = useState(0);
   const [split, setSplit] = useState(52);
-  const preset = GRADING_PRESETS[presetIdx];
+  const [brokenUrls, setBrokenUrls] = useState<Record<string, boolean>>({});
+
+  if (cfg.enabled === false) {
+    return null;
+  }
+
+  const safePresetIdx = visiblePresets.length > 0 ? Math.min(presetIdx, visiblePresets.length - 1) : 0;
+  const preset = visiblePresets[safePresetIdx] || null;
+
+  const beforeSrc = preset ? safeUrl(preset.beforeImage) : '';
+  const afterSrc = preset ? safeUrl(preset.afterImage) : '';
+  const showBeforePhoto = Boolean(beforeSrc && !brokenUrls[beforeSrc]);
+  const showAfterPhoto = Boolean(afterSrc && !brokenUrls[afterSrc]);
+  const beforeBadgeText = preset
+    ? (preset.beforeBadge?.trim() || cfg.raw_badge_label || 'RAW / LOG')
+    : (cfg.raw_badge_label || 'RAW / LOG');
+  const scopeColor = preset ? (preset.scopeColor?.trim() || preset.color || '#0061ff') : '#0061ff';
+  const showScope = Boolean(preset && preset.showScope !== false && Array.isArray(preset.scope) && preset.scope.length > 0);
+  const sectionNum = cfg.section_num?.trim() || '1B';
+  const sectionTag = cfg.section_tag?.trim() || 'Lab Color Grading';
 
   return (
     <section id="lab" className="mx-auto max-w-6xl px-5 sm:px-6 pt-24 sm:pt-28">
-      <SectionLabel num="1B" tag="Lab Color Grading" />
+      <SectionLabel num={sectionNum} tag={sectionTag} />
       <div className="mt-4 grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
         <Reveal className="lg:col-span-7" blur>
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.08]">
-            Geser &amp; rasakan beda{' '}
-            <span className="text-[#0061ff]">before &amp; after.</span>
+            {cfg.heading_prefix}{' '}
+            {cfg.heading_highlight ? (
+              <span className="text-[#0061ff]">{cfg.heading_highlight}</span>
+            ) : null}
           </h2>
         </Reveal>
         <Reveal className="lg:col-span-5" delay={0.08}>
           <p className="text-sm sm:text-base text-[#101114]/65 leading-relaxed">
-            Simulasi langsung pendekatan color grading untuk footage lapangan UMKM, alam terbuka, hingga after movie acara kampus.
+            {cfg.description}
           </p>
         </Reveal>
       </div>
 
-      {/* Preset Chips with layoutId */}
-      <Reveal className="mt-7 flex flex-wrap gap-2" delay={0.1}>
-        {GRADING_PRESETS.map((item, idx) => {
-          const active = idx === presetIdx;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setPresetIdx(idx)}
-              className={`relative inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs sm:text-sm font-bold transition cursor-pointer ${
-                active
-                  ? 'border-[#101114] text-white'
-                  : 'border-[#101114]/12 bg-white text-[#101114]/75 hover:border-[#101114]/30'
-              }`}
-            >
-              {active ? (
-                <motion.span
-                  layoutId="gradingPresetPill"
-                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 rounded-full bg-[#101114]"
-                />
-              ) : null}
-              <span className="relative z-10 flex items-center gap-2">
-                <i className="h-2.5 w-2.5 rounded-full" style={{ background: item.color }} />
-                {item.label}
-              </span>
-            </button>
-          );
-        })}
-      </Reveal>
+      {preset ? (
+        <>
+          {/* Preset Chips with layoutId */}
+          <Reveal className="mt-7 flex flex-wrap gap-2" delay={0.1}>
+            {visiblePresets.map((item, idx) => {
+              const active = idx === safePresetIdx;
+              return (
+                <button
+                  key={item.id || `preset-${idx}`}
+                  type="button"
+                  onClick={() => setPresetIdx(idx)}
+                  className={`relative inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs sm:text-sm font-bold transition cursor-pointer ${
+                    active
+                      ? 'border-[#101114] text-white'
+                      : 'border-[#101114]/12 bg-white text-[#101114]/75 hover:border-[#101114]/30'
+                  }`}
+                >
+                  {active ? (
+                    <motion.span
+                      layoutId="gradingPresetPill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-full bg-[#101114]"
+                    />
+                  ) : null}
+                  <span className="relative z-10 flex items-center gap-2">
+                    <i className="h-2.5 w-2.5 rounded-full" style={{ background: item.color }} />
+                    {item.label}
+                  </span>
+                </button>
+              );
+            })}
+          </Reveal>
 
-      <Reveal className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-5" delay={0.14} variant="flip">
-        {/* Interactive Before/After Stage */}
-        <div className="lg:col-span-8 relative aspect-[16/10] w-full overflow-hidden rounded-3xl border border-[#101114]/10 bg-[#151820] select-none shadow-sm">
-          {/* Graded Full Layer */}
-          <div
-            className="absolute inset-0 transition-all duration-300"
-            style={{ filter: preset.filter }}
-          >
-            <ScenicLandscape />
-          </div>
-
-          {/* Un-graded Flat LOG Layer Clipped to Left Side */}
-          <div
-            className="absolute inset-0"
-            style={{
-              clipPath: `inset(0 ${100 - split}% 0 0)`,
-              filter: 'saturate(0.32) contrast(0.76) brightness(1.06)',
-            }}
-          >
-            <ScenicLandscape />
-          </div>
-
-          {/* Divider Line + Handle */}
-          <div
-            className="pointer-events-none absolute inset-y-0 w-0.5 bg-white/95 shadow-[0_0_12px_rgba(0,0,0,0.45)]"
-            style={{ left: `${split}%` }}
-          >
-            <span className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 grid h-10 w-10 place-items-center rounded-full bg-white text-[#101114] shadow-lg">
-              <SlidersHorizontal className="h-4 w-4" />
-            </span>
-          </div>
-
-          {/* Corner Labels */}
-          <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-black/60 px-3 py-1 text-[10px] font-extrabold tracking-widest text-white backdrop-blur-xs">
-            RAW / LOG
-          </span>
-          <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-white/90 px-3 py-1 text-[10px] font-extrabold tracking-widest text-[#101114] backdrop-blur-xs">
-            {preset.badge}
-          </span>
-
-          {/* Accessible Range Slider */}
-          <input
-            type="range"
-            min={6}
-            max={94}
-            value={split}
-            onChange={(e) => setSplit(Number(e.target.value))}
-            aria-label="Geser perbandingan sebelum dan sesudah color grading"
-            className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0"
-          />
-        </div>
-
-        {/* Info + Waveform Scope Panel */}
-        <div className="lg:col-span-4 rounded-3xl border border-[#101114]/10 bg-white p-6 flex flex-col justify-between gap-5 shadow-xs">
-          <div>
-            <h3 className="text-lg font-extrabold tracking-tight">{preset.title}</h3>
-            <p className="mt-2 text-xs sm:text-sm text-[#101114]/65 leading-relaxed">
-              {preset.desc}
-            </p>
-          </div>
-
-          {/* Animated Scope Histogram */}
-          <div
-            aria-hidden="true"
-            className="flex h-20 items-end gap-1 rounded-2xl bg-[#101114] p-3"
-          >
-            {preset.scope.map((h, i) => (
-              <motion.span
-                key={`${preset.id}-${i}`}
-                initial={{ height: '18%' }}
-                animate={{ height: `${h}%` }}
-                transition={{ duration: 0.45, delay: i * 0.012, ease: EASE_SMOOTH }}
-                className="flex-1 rounded-t-sm"
-                style={{
-                  background: `linear-gradient(to top, ${preset.color}, #c6f135)`,
-                  opacity: 0.88,
-                }}
-              />
-            ))}
-          </div>
-
-          <div className="grid grid-cols-2 gap-2.5">
-            {preset.metrics.map((m) => (
+          <Reveal className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-5" delay={0.14} variant="flip">
+            {/* Interactive Before/After Stage */}
+            <div className="lg:col-span-8 relative aspect-[16/10] w-full overflow-hidden rounded-3xl border border-[#101114]/10 bg-[#151820] select-none shadow-sm">
+              {/* Graded / After Full Layer */}
               <div
-                key={m.k}
-                className="rounded-xl border border-[#101114]/8 bg-[#fbfbfc] px-3 py-2"
+                className="absolute inset-0 transition-all duration-300"
+                style={showAfterPhoto ? undefined : { filter: preset.filter }}
               >
-                <span className="block text-[10px] font-bold uppercase tracking-wider text-[#101114]/45">
-                  {m.k}
-                </span>
-                <b className="text-xs font-extrabold text-[#101114]">{m.v}</b>
+                {showAfterPhoto ? (
+                  <img
+                    src={afterSrc}
+                    alt={`${preset.label} — sesudah`}
+                    className="h-full w-full object-cover select-none pointer-events-none"
+                    draggable={false}
+                    onError={() =>
+                      setBrokenUrls((prev) => (prev[afterSrc] ? prev : { ...prev, [afterSrc]: true }))
+                    }
+                  />
+                ) : (
+                  <ScenicLandscape />
+                )}
               </div>
-            ))}
-          </div>
 
-          <p className="text-[11px] font-semibold text-[#101114]/55">{preset.tool}</p>
-        </div>
-      </Reveal>
+              {/* Un-graded / Before Layer Clipped to Left Side */}
+              <div
+                className="absolute inset-0"
+                style={{
+                  clipPath: `inset(0 ${100 - split}% 0 0)`,
+                  ...(showBeforePhoto
+                    ? {}
+                    : { filter: 'saturate(0.32) contrast(0.76) brightness(1.06)' }),
+                }}
+              >
+                {showBeforePhoto ? (
+                  <img
+                    src={beforeSrc}
+                    alt={`${preset.label} — sebelum`}
+                    className="h-full w-full object-cover select-none pointer-events-none"
+                    draggable={false}
+                    onError={() =>
+                      setBrokenUrls((prev) => (prev[beforeSrc] ? prev : { ...prev, [beforeSrc]: true }))
+                    }
+                  />
+                ) : (
+                  <ScenicLandscape />
+                )}
+              </div>
+
+              {/* Divider Line + Handle */}
+              <div
+                className="pointer-events-none absolute inset-y-0 w-0.5 bg-white/95 shadow-[0_0_12px_rgba(0,0,0,0.45)]"
+                style={{ left: `${split}%` }}
+              >
+                <span className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 grid h-10 w-10 place-items-center rounded-full bg-white text-[#101114] shadow-lg">
+                  <SlidersHorizontal className="h-4 w-4" />
+                </span>
+              </div>
+
+              {/* Corner Labels */}
+              {beforeBadgeText ? (
+                <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-black/60 px-3 py-1 text-[10px] font-extrabold tracking-widest text-white backdrop-blur-xs">
+                  {beforeBadgeText}
+                </span>
+              ) : null}
+              {preset.badge ? (
+                <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-white/90 px-3 py-1 text-[10px] font-extrabold tracking-widest text-[#101114] backdrop-blur-xs">
+                  {preset.badge}
+                </span>
+              ) : null}
+
+              {/* Accessible Range Slider */}
+              <input
+                type="range"
+                min={6}
+                max={94}
+                value={split}
+                onChange={(e) => setSplit(Number(e.target.value))}
+                aria-label={
+                  cfg.slider_aria_label || 'Geser perbandingan sebelum dan sesudah color grading'
+                }
+                className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0 touch-pan-y"
+              />
+            </div>
+
+            {/* Info + Waveform Scope Panel */}
+            <div className="lg:col-span-4 rounded-3xl border border-[#101114]/10 bg-white p-6 flex flex-col justify-between gap-5 shadow-xs">
+              <div>
+                <h3 className="text-lg font-extrabold tracking-tight">{preset.title}</h3>
+                <p className="mt-2 text-xs sm:text-sm text-[#101114]/65 leading-relaxed">
+                  {preset.desc}
+                </p>
+              </div>
+
+              {/* Animated Scope Histogram */}
+              {showScope ? (
+                <div
+                  aria-hidden="true"
+                  className="flex h-20 items-end gap-1 rounded-2xl bg-[#101114] p-3"
+                >
+                  {preset.scope.map((h, i) => {
+                    const clamped = Math.max(0, Math.min(100, Number.isFinite(h) ? h : 0));
+                    return (
+                      <motion.span
+                        key={`${preset.id}-${i}`}
+                        initial={{ height: '18%' }}
+                        animate={{ height: `${clamped}%` }}
+                        transition={{ duration: 0.45, delay: i * 0.012, ease: EASE_SMOOTH }}
+                        className="flex-1 rounded-t-sm"
+                        style={{
+                          background: `linear-gradient(to top, ${scopeColor}, #c6f135)`,
+                          opacity: 0.88,
+                        }}
+                      />
+                    );
+                  })}
+                </div>
+              ) : null}
+
+              {Array.isArray(preset.metrics) && preset.metrics.length > 0 ? (
+                <div className="grid grid-cols-2 gap-2.5">
+                  {preset.metrics.map((m, mIdx) => (
+                    <div
+                      key={`${preset.id}-metric-${mIdx}`}
+                      className="rounded-xl border border-[#101114]/8 bg-[#fbfbfc] px-3 py-2"
+                    >
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-[#101114]/45">
+                        {m.k}
+                      </span>
+                      <b className="text-xs font-extrabold text-[#101114]">{m.v}</b>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+
+              {preset.tool ? (
+                <p className="text-[11px] font-semibold text-[#101114]/55">{preset.tool}</p>
+              ) : null}
+            </div>
+          </Reveal>
+        </>
+      ) : null}
     </section>
   );
 }

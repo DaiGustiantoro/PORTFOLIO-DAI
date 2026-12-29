@@ -1,99 +1,9 @@
-import React, { useEffect, useRef } from 'react';
-import {
-  Aperture,
-  Camera,
-  Clapperboard,
-  Crop,
-  Diamond,
-  Scissors,
-  SlidersHorizontal,
-} from 'lucide-react';
+import React, { useEffect, useMemo, useRef } from 'react';
+import { renderPresetIcon } from '../../lib/iconRegistry';
+import { DEFAULT_SITE_CONTENT, type FloatingLogosContent, type HangingChipItem } from '../../lib/siteContent';
+import { safeUrl } from '../../lib/supabase';
 
-interface ChipSpec {
-  id: string;
-  label: string;
-  xPct: number;
-  restY: number;
-  depth: number;
-  gradient: string;
-  color: string;
-  darkText?: boolean;
-  icon: React.ReactNode;
-}
-
-const CHIPS: ChipSpec[] = [
-  {
-    id: 'dslr',
-    label: 'Ikon Kamera DSLR interaktif',
-    xPct: 0.058,
-    restY: 268,
-    depth: 18,
-    gradient: 'linear-gradient(145deg,#ff852e,#e85600)',
-    color: '#ff6a00',
-    icon: <Camera className="h-7 w-7 pointer-events-none" />,
-  },
-  {
-    id: 'aperture',
-    label: 'Ikon Aperture Lensa interaktif',
-    xPct: 0.14,
-    restY: 132,
-    depth: 26,
-    gradient: 'linear-gradient(145deg,#2a2c36,#101116)',
-    color: '#15161a',
-    icon: <Aperture className="h-7 w-7 pointer-events-none" />,
-  },
-  {
-    id: 'sliders',
-    label: 'Ikon Color Grading Sliders interaktif',
-    xPct: 0.105,
-    restY: 416,
-    depth: 13,
-    gradient: 'linear-gradient(145deg,#23d673,#079e4d)',
-    color: '#0fbf5f',
-    icon: <SlidersHorizontal className="h-7 w-7 pointer-events-none" />,
-  },
-  {
-    id: 'clapper',
-    label: 'Ikon Film Clapperboard interaktif',
-    xPct: 0.86,
-    restY: 122,
-    depth: 24,
-    gradient: 'linear-gradient(145deg,#8577ff,#5341f0)',
-    color: '#6c5cff',
-    icon: <Clapperboard className="h-7 w-7 pointer-events-none" />,
-  },
-  {
-    id: 'scissors',
-    label: 'Ikon Editing Scissors interaktif',
-    xPct: 0.93,
-    restY: 244,
-    depth: 20,
-    gradient: 'linear-gradient(145deg,#1fd1ba,#068f7d)',
-    color: '#0bb5a0',
-    icon: <Scissors className="h-7 w-7 pointer-events-none" />,
-  },
-  {
-    id: 'crop',
-    label: 'Ikon Crop Komposisi interaktif',
-    xPct: 0.945,
-    restY: 382,
-    depth: 15,
-    gradient: 'linear-gradient(145deg,#2b7dff,#004ed1)',
-    color: '#0061ff',
-    icon: <Crop className="h-7 w-7 pointer-events-none" />,
-  },
-  {
-    id: 'keyframe',
-    label: 'Ikon Keyframe Motion interaktif',
-    xPct: 0.885,
-    restY: 476,
-    depth: 11,
-    gradient: 'linear-gradient(145deg,#d6ff4d,#a9dc00)',
-    color: '#a8d80f',
-    darkText: true,
-    icon: <Diamond className="h-7 w-7 pointer-events-none" />,
-  },
-];
+const DEFAULT_CHIPS: HangingChipItem[] = DEFAULT_SITE_CONTENT.floating_logos.hanging_chips;
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -141,7 +51,7 @@ function spawnParticleBurst(container: HTMLElement, x: number, y: number, color:
 }
 
 interface SpringState {
-  spec: ChipSpec;
+  spec: HangingChipItem;
   wrapEl: HTMLDivElement;
   chipEl: HTMLButtonElement;
   pathEl: SVGPathElement;
@@ -172,17 +82,39 @@ interface SpringState {
  * - Ripple ring & percikan partikel saat dilepas
  * - Murni ikon tanpa teks label
  */
-export function HangingChips({ heroRef }: { heroRef: React.RefObject<HTMLElement | null> }) {
+export function HangingChips({
+  heroRef,
+  config,
+}: {
+  heroRef: React.RefObject<HTMLElement | null>;
+  config?: FloatingLogosContent;
+}) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const burstRef = useRef<HTMLDivElement | null>(null);
   const wrapRefs = useRef<(HTMLDivElement | null)[]>([]);
   const chipRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
+  const isVisible = config ? config.enabled !== false && config.hanging_chips_enabled !== false : true;
+  const activeChips = useMemo(() => {
+    if (!isVisible) return [];
+    const list = config?.hanging_chips ?? DEFAULT_CHIPS;
+    return list.filter((c) => c.enabled !== false);
+  }, [isVisible, config?.hanging_chips]);
+
+  // Re-bind physics only when chip identities/geometry change
+  const chipsKey = useMemo(
+    () =>
+      activeChips
+        .map((c) => `${c.id}:${c.xPct}:${c.restY}:${c.depth}:${c.color}`)
+        .join('|'),
+    [activeChips]
+  );
+
   useEffect(() => {
     const heroEl = heroRef.current;
     const svgEl = svgRef.current;
     const burstEl = burstRef.current;
-    if (!heroEl || !svgEl || !burstEl) return;
+    if (!heroEl || !svgEl || !burstEl || activeChips.length === 0) return;
 
     const prefersReduced =
       typeof window.matchMedia === 'function' &&
@@ -338,7 +270,7 @@ export function HangingChips({ heroRef }: { heroRef: React.RefObject<HTMLElement
 
     // Buat SVG cords + anchor dots & bind event tiap chip
     svgEl.innerHTML = '';
-    CHIPS.forEach((spec, idx) => {
+    activeChips.forEach((spec, idx) => {
       const wrapEl = wrapRefs.current[idx];
       const chipEl = chipRefs.current[idx];
       if (!wrapEl || !chipEl) return;
@@ -486,7 +418,9 @@ export function HangingChips({ heroRef }: { heroRef: React.RefObject<HTMLElement
       window.removeEventListener('resize', updateAnchors);
       cleanups.forEach((fn) => fn());
     };
-  }, [heroRef]);
+  }, [heroRef, chipsKey, activeChips]);
+
+  if (!isVisible || activeChips.length === 0) return null;
 
   return (
     <div
@@ -502,32 +436,45 @@ export function HangingChips({ heroRef }: { heroRef: React.RefObject<HTMLElement
       {/* Layer percikan partikel saat tali karet dilepas */}
       <div ref={burstRef} className="pointer-events-none absolute inset-0 overflow-hidden" />
 
-      {/* 7 Logo Editing & Fotografi (murni ikon elastis tanpa teks!) */}
-      {CHIPS.map((spec, idx) => (
-        <div
-          key={spec.id}
-          ref={(el) => {
-            wrapRefs.current[idx] = el;
-          }}
-          className="pointer-events-none absolute left-0 top-0 z-[18] will-change-transform"
-        >
-          <button
+      {/* Logo Editing & Fotografi (murni ikon elastis tanpa teks!) */}
+      {activeChips.map((spec, idx) => {
+        const imgUrl = safeUrl(spec.image_url);
+        return (
+          <div
+            key={spec.id}
             ref={(el) => {
-              chipRefs.current[idx] = el;
+              wrapRefs.current[idx] = el;
             }}
-            type="button"
-            aria-label={spec.label}
-            className={`group pointer-events-auto relative grid h-[62px] w-[62px] place-items-center rounded-[20px] shadow-[0_16px_34px_rgba(16,17,20,0.2),inset_0_1px_0_rgba(255,255,255,0.45)] cursor-grab transition-[box-shadow] duration-200 hover:shadow-[0_22px_42px_rgba(16,17,20,0.28)] touch-none select-none will-change-transform ${
-              spec.darkText ? 'text-[#16240a]' : 'text-white'
-            }`}
-            style={{ background: spec.gradient }}
+            className="pointer-events-none absolute left-0 top-0 z-[18] will-change-transform"
           >
-            <span className="transition-transform duration-300 ease-out group-hover:scale-115 group-hover:-rotate-12">
-              {spec.icon}
-            </span>
-          </button>
-        </div>
-      ))}
+            <button
+              ref={(el) => {
+                chipRefs.current[idx] = el;
+              }}
+              type="button"
+              aria-label={spec.label}
+              title={spec.label}
+              className={`group pointer-events-auto relative grid h-[62px] w-[62px] place-items-center overflow-hidden rounded-[20px] shadow-[0_16px_34px_rgba(16,17,20,0.2),inset_0_1px_0_rgba(255,255,255,0.45)] cursor-grab transition-[box-shadow] duration-200 hover:shadow-[0_22px_42px_rgba(16,17,20,0.28)] touch-none select-none will-change-transform ${
+                spec.darkText ? 'text-[#16240a]' : 'text-white'
+              }`}
+              style={{ background: spec.gradient || spec.color }}
+            >
+              <span className="pointer-events-none transition-transform duration-300 ease-out group-hover:scale-115 group-hover:-rotate-12">
+                {imgUrl ? (
+                  <img
+                    src={imgUrl}
+                    alt={spec.label}
+                    draggable={false}
+                    className="h-9 w-9 object-contain pointer-events-none"
+                  />
+                ) : (
+                  renderPresetIcon(spec.icon_key, 'h-7 w-7 pointer-events-none')
+                )}
+              </span>
+            </button>
+          </div>
+        );
+      })}
     </div>
   );
 }

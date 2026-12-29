@@ -129,3 +129,38 @@ export interface FetchPortfolioResult {
   source: SyncSource;
   errors: string[];
 }
+
+export type {
+  AboutContent,
+  BokehDotItem,
+  ColorGradingContent,
+  ContactBriefContent,
+  FaqContent,
+  FaqItem,
+  FetchSiteContentResult,
+  FloatingLogosContent,
+  FooterContent,
+  GlobalNavContent,
+  GradingLookBadge,
+  HangingChipIconKey,
+  HangingChipItem,
+  HeroContent,
+  HeroMetricCard,
+  HeroPillarCard,
+  LeadershipSummaryItem,
+  NavLinkItem,
+  PrincipleItem,
+  SectionHeaderBlock,
+  SectionHeadersContent,
+  ServiceCardItem,
+  SetupStripItem,
+  SiteContentKey,
+  SiteContentMap,
+  SiteContentSource,
+  SkillProgressBarItem,
+  StatementBadgeItem,
+  TeamAvatarBadge,
+  ToolMarqueeItem,
+  WorkflowContent,
+  WorkflowStepItem,
+} from './siteContent';

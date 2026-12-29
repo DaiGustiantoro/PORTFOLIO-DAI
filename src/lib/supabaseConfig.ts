@@ -15,8 +15,8 @@ export function normalizeSupabaseUrl(raw: string): string {
     .replace(/\/+$/, '');
 }
 
-const envUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const envKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+const envUrl = (import.meta.env as Record<string, string | undefined> | undefined)?.VITE_SUPABASE_URL;
+const envKey = (import.meta.env as Record<string, string | undefined> | undefined)?.VITE_SUPABASE_ANON_KEY;
 
 export const SUPABASE_URL = normalizeSupabaseUrl(
   envUrl && envUrl.trim() ? envUrl : RAW_FALLBACK_URL

@@ -12,6 +12,12 @@ export interface GradingPreset {
   label: string;
   color: string;
   badge: string;
+  beforeBadge?: string;
+  beforeImage?: string | null;
+  afterImage?: string | null;
+  enabled?: boolean;
+  showScope?: boolean;
+  scopeColor?: string;
   title: string;
   desc: string;
   tool: string;
