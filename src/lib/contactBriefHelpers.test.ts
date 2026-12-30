@@ -4,6 +4,8 @@ import {
   buildCasualWhatsappMessage,
   buildCleanWhatsappHref,
   buildFullContactWhatsappMessage,
+  buildGmailComposeHref,
+  buildMailtoHref,
   DEFAULT_WA_BODY_TEMPLATE,
   DEFAULT_WA_CLOSING,
   DEFAULT_WA_OPENING,
@@ -248,4 +250,33 @@ test('buildCasualWhatsappMessage formats message with org and omits "dari " when
     "Halo Da'i! Aku Raka Pratama. Mau ngobrol soal Proyek Freelance: butuh desain poster buat event kampus minggu depan. Kapan nih enak buat diskusi?"
   );
   assert.ok(!withoutOrg.includes('dari '));
+});
+
+test('buildGmailComposeHref builds encoded Gmail Web Compose URL and guards invalid emails', () => {
+  const url = buildGmailComposeHref(
+    'daigustiantoro9@gmail.com',
+    'Proyek Freelance — Video Kampus',
+    "Halo Da'i!\n• Keperluan: Proyek Freelance"
+  );
+  assert.ok(url.startsWith('https://mail.google.com/mail/?view=cm&fs=1&to=daigustiantoro9%40gmail.com'));
+  assert.ok(url.includes('&su=Proyek%20Freelance%20%E2%80%94%20Video%20Kampus'));
+  assert.ok(url.includes("&body=Halo%20Da'i!%0A%E2%80%A2%20Keperluan%3A%20Proyek%20Freelance"));
+
+  // Tolak alamat email tidak valid / berbahaya
+  assert.equal(buildGmailComposeHref('javascript:alert(1)', 'Subjek', 'Isi'), '');
+  assert.equal(buildGmailComposeHref('   ', 'Subjek', 'Isi'), '');
+});
+
+test('buildGmailComposeHref and buildMailtoHref cap long URLs safely without breaking encoding', () => {
+  const longBody = 'Halo 🚀 detail panjang '.repeat(200);
+  const gmailUrl = buildGmailComposeHref('daigustiantoro9@gmail.com', 'Judul Panjang', longBody, 600);
+  assert.ok(gmailUrl.length <= 600);
+  const gmailBody = new URL(gmailUrl).searchParams.get('body') || '';
+  assert.ok(gmailBody.includes('Salin Pesan'));
+
+  const mailtoUrl = buildMailtoHref('daigustiantoro9@gmail.com', 'Judul Panjang', longBody, 600);
+  assert.ok(mailtoUrl.startsWith('mailto:daigustiantoro9%40gmail.com?'));
+  assert.ok(mailtoUrl.length <= 600);
+  const parsedMailto = new URL(mailtoUrl);
+  assert.ok((parsedMailto.searchParams.get('body') || '').includes('Salin Pesan'));
 });

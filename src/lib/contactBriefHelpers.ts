@@ -453,3 +453,122 @@ export function buildFullContactWhatsappMessage({
   lines.push('', 'Kapan nih enak buat diskusi? Terima kasih ya!');
   return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
+
+const DEFAULT_EMAIL_URL_MAX_LENGTH = 1900;
+const TRUNCATED_EMAIL_SUFFIX =
+  '\n\n...(pesan dipotong otomatis karena terlalu panjang — kamu bisa pakai tombol Salin Pesan untuk teks lengkapnya)';
+
+function fitEncodedBody(prefix: string, body: string, maxUrlLength: number): string {
+  const cleanBody = body.trim();
+  if (!cleanBody) return '';
+
+  const fullCandidate = `${prefix}&body=${encodeURIComponent(cleanBody)}`;
+  if (fullCandidate.length <= maxUrlLength) {
+    return `&body=${encodeURIComponent(cleanBody)}`;
+  }
+
+  const chars = Array.from(cleanBody);
+  const suffixEncoded = encodeURIComponent(TRUNCATED_EMAIL_SUFFIX);
+  const baseWithSuffix = `${prefix}&body=${suffixEncoded}`;
+  if (baseWithSuffix.length > maxUrlLength) {
+    return '';
+  }
+
+  // Binary search berdasarkan code point agar tidak memotong surrogate pair emoji atau escape %XX
+  let lo = 0;
+  let hi = chars.length;
+  let best = '';
+  while (lo <= hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    const slice = chars.slice(0, mid).join('').trimEnd();
+    const candidate = `${prefix}&body=${encodeURIComponent(slice + TRUNCATED_EMAIL_SUFFIX)}`;
+    if (candidate.length <= maxUrlLength) {
+      best = encodeURIComponent(slice + TRUNCATED_EMAIL_SUFFIX);
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  return best ? `&body=${best}` : '';
+}
+
+function buildEmailQueryParams(
+  prefix: string,
+  subject?: string,
+  body?: string,
+  maxUrlLength = DEFAULT_EMAIL_URL_MAX_LENGTH
+): string {
+  const cleanSubject = (subject || '').trim();
+  const subjectParam = cleanSubject ? `&su=${encodeURIComponent(cleanSubject)}` : '';
+  const withSubject = `${prefix}${subjectParam}`;
+  if (withSubject.length >= maxUrlLength) {
+    return subjectParam;
+  }
+  return `${subjectParam}${fitEncodedBody(withSubject, body || '', maxUrlLength)}`;
+}
+
+/**
+ * Membangun URL Gmail Web Compose aman:
+ * https://mail.google.com/mail/?view=cm&fs=1&to=...&su=...&body=...
+ */
+export function buildGmailComposeHref(
+  to: string | null | undefined,
+  subject?: string,
+  body?: string,
+  maxUrlLength = DEFAULT_EMAIL_URL_MAX_LENGTH
+): string {
+  const cleanTo = (to || '').trim();
+  if (!cleanTo || !safeEmailHref(cleanTo)) return '';
+
+  const base = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(cleanTo)}`;
+  return `${base}${buildEmailQueryParams(base, subject, body, maxUrlLength)}`;
+}
+
+/**
+ * Membangun URL mailto: aman dengan subject & body ter-encode dan batas panjang URL.
+ */
+export function buildMailtoHref(
+  to: string | null | undefined,
+  subject?: string,
+  body?: string,
+  maxUrlLength = DEFAULT_EMAIL_URL_MAX_LENGTH
+): string {
+  const cleanTo = (to || '').trim();
+  if (!cleanTo || !safeEmailHref(cleanTo)) return '';
+
+  const base = `mailto:${encodeURIComponent(cleanTo)}`;
+  const cleanSubject = (subject || '').trim();
+  const cleanBody = (body || '').trim();
+  if (!cleanSubject && !cleanBody) return base;
+
+  const params: string[] = [];
+  if (cleanSubject) {
+    params.push(`subject=${encodeURIComponent(cleanSubject)}`);
+  }
+  const prefix = params.length > 0 ? `${base}?${params.join('&')}` : base;
+  if (cleanBody) {
+    const fitted = fitEncodedBody(prefix, cleanBody, maxUrlLength);
+    if (fitted) {
+      const bodyParam = fitted.slice(1); // hapus '&' di depan
+      params.push(bodyParam);
+    }
+  }
+  return params.length > 0 ? `${base}?${params.join('&')}` : base;
+}
+
+/**
+ * Deteksi sederhana perangkat mobile (HP/tablet) agar desktop memakai Gmail Web Compose
+ * dan mobile tetap membuka aplikasi email bawaan lewat mailto:.
+ */
+export function isMobileDevice(): boolean {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua)) {
+    return true;
+  }
+  if (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) {
+    return true;
+  }
+  return false;
+}
+

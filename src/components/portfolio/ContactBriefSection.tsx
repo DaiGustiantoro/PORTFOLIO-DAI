@@ -16,7 +16,10 @@ import {
 import {
   buildCleanWhatsappHref,
   buildFullContactWhatsappMessage,
+  buildGmailComposeHref,
+  buildMailtoHref,
   getActiveBriefOptions,
+  isMobileDevice,
   KEPERLUAN_OPTIONS,
   sanitizePublicContactCopy,
   sanitizeSocialHref,
@@ -24,7 +27,7 @@ import {
 import { DEFAULT_EMAIL, formatWhatsappDisplay } from '../../lib/cvSettings';
 import { renderPresetIcon } from '../../lib/iconRegistry';
 import { useSiteContent } from '../../lib/SiteContentContext';
-import { safeEmailHref, safeUrl } from '../../lib/supabase';
+import { safeUrl } from '../../lib/supabase';
 import type { PortfolioBundle } from '../../lib/types';
 import { EASE_SMOOTH, Reveal, SectionLabel } from './MotionPrimitives';
 
@@ -337,12 +340,21 @@ export function ContactBriefSection({ bundle, notify }: ContactBriefSectionProps
     ]
   );
 
+  const isMobile = useMemo(() => isMobileDevice(), []);
   const emailSubject = projectTitle.trim()
     ? `${selectedKeperluan} — ${projectTitle.trim()}`
     : `${selectedKeperluan} — ${senderName.trim() || "Halo Da'i"}`;
-  const mailtoHref = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(
-    emailSubject
-  )}&body=${encodeURIComponent(formattedMessage)}`;
+  const mailtoHref = buildMailtoHref(email, emailSubject, formattedMessage);
+  const gmailHref = buildGmailComposeHref(email, emailSubject, formattedMessage);
+  const primaryEmailHref = isMobile ? mailtoHref || gmailHref : gmailHref || mailtoHref;
+
+  const directEmailSubject = "Halo Da'i — Pesan dari Portofolio";
+  const directMailtoHref = buildMailtoHref(email, directEmailSubject);
+  const directGmailHref = buildGmailComposeHref(email, directEmailSubject);
+  const directPrimaryEmailHref = isMobile
+    ? directMailtoHref || directGmailHref
+    : directGmailHref || directMailtoHref;
+
   const waHref = buildCleanWhatsappHref(whatsappRaw, formattedMessage);
 
   function clearError(key: string) {
@@ -547,21 +559,33 @@ export function ContactBriefSection({ bundle, notify }: ContactBriefSectionProps
                 </div>
                 <div className="mt-2 text-sm sm:text-base font-extrabold break-all">{email}</div>
               </div>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => copyText(email, 'Email')}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-bold text-white hover:bg-white/18 transition cursor-pointer"
-                >
-                  <Copy className="h-3.5 w-3.5" />
-                  {cfg.copy_button_label || 'Salin'}
-                </button>
+              <div className="space-y-2">
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => copyText(email, 'Email')}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-bold text-white hover:bg-white/18 transition cursor-pointer"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    {cfg.copy_button_label || 'Salin'}
+                  </button>
+                  <a
+                    href={directPrimaryEmailHref}
+                    target={isMobile ? undefined : '_blank'}
+                    rel={isMobile ? undefined : 'noopener noreferrer'}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-xs font-extrabold text-[#101114] hover:bg-[#c6f135] transition"
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                    {cfg.email_send_label || 'Kirim Email'}
+                  </a>
+                </div>
                 <a
-                  href={safeEmailHref(email)}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-xs font-extrabold text-[#101114] hover:bg-[#c6f135] transition"
+                  href={isMobile ? directGmailHref : directMailtoHref}
+                  target={isMobile ? '_blank' : undefined}
+                  rel={isMobile ? 'noopener noreferrer' : undefined}
+                  className="inline-flex w-fit items-center gap-1 text-[11px] font-medium text-white/55 underline decoration-white/25 underline-offset-2 hover:text-[#c6f135] hover:decoration-[#c6f135]/60 transition-colors"
                 >
-                  <Send className="h-3.5 w-3.5" />
-                  {cfg.email_send_label || 'Kirim Email'}
+                  {isMobile ? 'Buka di Gmail Web' : 'Buka di aplikasi email lain'}
                 </a>
               </div>
             </Reveal>
@@ -1432,7 +1456,9 @@ export function ContactBriefSection({ bundle, notify }: ContactBriefSectionProps
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <a
-                      href={mailtoHref}
+                      href={primaryEmailHref}
+                      target={isMobile ? undefined : '_blank'}
+                      rel={isMobile ? undefined : 'noopener noreferrer'}
                       onClick={handleSendEmail}
                       className="flex items-center justify-center gap-1.5 rounded-full bg-[#101114] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#23252c] transition"
                     >
@@ -1447,6 +1473,18 @@ export function ContactBriefSection({ bundle, notify }: ContactBriefSectionProps
                       <Copy className="h-3.5 w-3.5" />
                       {copyMessageLabel}
                     </button>
+                  </div>
+
+                  <div className="text-center">
+                    <a
+                      href={isMobile ? gmailHref : mailtoHref}
+                      target={isMobile ? '_blank' : undefined}
+                      rel={isMobile ? 'noopener noreferrer' : undefined}
+                      onClick={handleSendEmail}
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-[#101114]/55 underline decoration-[#101114]/20 underline-offset-2 hover:text-[#0061ff] hover:decoration-[#0061ff]/50 transition-colors"
+                    >
+                      {isMobile ? 'Buka di Gmail Web' : 'Buka di aplikasi email lain'}
+                    </a>
                   </div>
                 </div>
               </div>
