@@ -135,7 +135,7 @@ export function AboutFaqSubTab({
       {/* ==================== ABOUT ==================== */}
       <div className="space-y-5">
         <SubTabActionBar
-          title="Tentang Saya"
+          title="Tentang Aku"
           subtitle="Bio & identitas utama tetap bersumber dari tab Profil. Di sini atur header, paragraf tambahan, foto pendukung, fakta singkat, prinsip kerja, dan kartu ringkasan kepemimpinan."
           contentKey="about"
           saving={savingAbout}

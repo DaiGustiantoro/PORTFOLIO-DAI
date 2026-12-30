@@ -2,6 +2,7 @@ import {
   DEFAULT_WA_BODY_TEMPLATE,
   DEFAULT_WA_CLOSING,
   DEFAULT_WA_OPENING,
+  KEPERLUAN_OPTIONS,
 } from './contactBriefHelpers';
 import {
   FAQ_ITEMS,
@@ -68,7 +69,7 @@ export interface HeroPillarCard {
 
 export interface HeroMetricCard {
   id: string;
-  value_source: 'projects_count' | 'achievements_count' | 'static';
+  value_source: 'projects_count' | 'achievements_count' | 'experiences_count' | 'tools_count' | 'static';
   static_value: number;
   suffix: string;
   title: string;
@@ -221,6 +222,16 @@ export interface SkillProgressBarItem {
   color: string;
 }
 
+export interface SkillCardItem {
+  id: string;
+  title: string;
+  badge: string;
+  tools_label: 'Tools' | 'Fokus';
+  tools: string;
+  evidence: string;
+  color: string;
+}
+
 export interface GradingLookBadge {
   tag: string;
   name: string;
@@ -274,6 +285,8 @@ export interface WorkflowContent {
   web_bento_title: string;
   web_bento_desc: string;
   web_bento_tags: string[];
+  skill_cards_title: string;
+  skill_cards: SkillCardItem[];
   creative_bars_title: string;
   creative_bars: SkillProgressBarItem[];
   tech_bars_title: string;
@@ -409,12 +422,14 @@ export interface ContactBriefContent {
   show_budget_section: boolean;
   service_items: BriefOptionItem[];
   purpose_items: BriefOptionItem[];
+  keperluan_items: BriefOptionItem[];
   deliverable_items: BriefOptionItem[];
   budget_items: BriefOptionItem[];
   deadline_items: BriefOptionItem[];
   coordination_items: BriefOptionItem[];
   service_options: string[];
   purpose_options: string[];
+  keperluan_options: string[];
   deliverable_options: string[];
   budget_options: string[];
   deadline_options: string[];
@@ -477,6 +492,68 @@ export interface FetchSiteContentResult {
 
 /* ==================== EXACT DEFAULTS (MATCH CURRENT LIVE UI) ==================== */
 
+export const DEFAULT_SKILL_CARDS: SkillCardItem[] = [
+  {
+    id: 'skill-3d',
+    title: '3D Modeling & Animation',
+    badge: 'Tersertifikasi BNSP',
+    tools_label: 'Tools',
+    tools: 'Blender',
+    evidence:
+      'Animasi dokumenter 3D Sukarjo Wiryopranoto & Benteng Pendem Cilacap; pion board game low-poly budaya Banyumas (Ebeg & Lengger).',
+    color: '#6c5cff',
+  },
+  {
+    id: 'skill-graphic',
+    title: 'Desain Grafis & Ilustrasi',
+    badge: 'Praktisi Aktif',
+    tools_label: 'Tools',
+    tools: 'Adobe Illustrator, Adobe Photoshop, Affinity Designer, Canva',
+    evidence:
+      'Identitas visual & materi promosi UKM Intermedia serta IITC 2025; Juara 2 Lomba Ilustrasi Komik Strip (6 panel monokrom indie).',
+    color: '#ff6a00',
+  },
+  {
+    id: 'skill-uiux',
+    title: 'UI/UX Design',
+    badge: 'Praktisi Aktif',
+    tools_label: 'Tools',
+    tools: 'Figma',
+    evidence: 'Desain antarmuka dan prototipe aplikasi mobile & web.',
+    color: '#0061ff',
+  },
+  {
+    id: 'skill-web',
+    title: 'Web & App Development',
+    badge: 'Junior Web Developer',
+    tools_label: 'Tools',
+    tools: 'Next.js, Node.js, Express, Supabase, Flutter',
+    evidence:
+      'Web portofolio & CMS admin (gustiantoro.my.id), Portal Digital Desa Blimbing, web pengingat jadwal otomatis via WhatsApp, dan aplikasi kasir CrispyPoint (C# WinForms & SQL Server).',
+    color: '#0fbf5f',
+  },
+  {
+    id: 'skill-video',
+    title: 'Video Editing & Dokumentasi',
+    badge: 'Dasar–Menengah',
+    tools_label: 'Tools',
+    tools: 'Adobe Premiere Pro, CapCut',
+    evidence:
+      'Editing film pendek, video dokumentasi, dan konten promosi kegiatan kampus maupun organisasi.',
+    color: '#e11d48',
+  },
+  {
+    id: 'skill-collab',
+    title: 'Kolaborasi & Manajemen Kreatif',
+    badge: 'Tim Kreatif & Koordinator',
+    tools_label: 'Fokus',
+    tools: 'Koordinasi tim, branding, presentasi & validasi pasar',
+    evidence:
+      'Tim Anyami (P2MW Universitas Amikom Purwokerto) — Juara Harapan 1 Kategori Industri Kreatif, Seni, dan Budaya (Tahapan Bertumbuh) di KMI EXPO XVII 2026 (Circular Craft Berbasis Hilirisasi Lidi Kelapa) & Best Market Validation di Innovation Venture Competition 2026; Divisi Multimedia UKM Intermedia.',
+    color: '#0bb5a0',
+  },
+];
+
 const DEFAULT_NAV_LINKS: NavLinkItem[] = [
   { href: '#karya', label: 'Karya', enabled: true },
   { href: '#keahlian', label: 'Keahlian', enabled: true },
@@ -504,9 +581,9 @@ export const DEFAULT_SITE_CONTENT: SiteContentMap = {
   hero: {
     status_label: 'Portofolio',
     status_text: 'Terbuka untuk kolaborasi & magang kreatif-IT',
-    greeting_prefix: 'Halo, saya',
+    greeting_prefix: 'Halo, aku',
     headline_line1_override: '',
-    headline_line2_prefix: 'Saya bikin karya yang',
+    headline_line2_prefix: 'Aku bikin karya yang',
     headline_highlight: 'dilihat & diingat.',
     subtitle_connector: 'aktif sebagai',
     role_words: [...ROLE_WORDS],
@@ -516,7 +593,7 @@ export const DEFAULT_SITE_CONTENT: SiteContentMap = {
     cta_primary_label: 'Lihat Karya Pilihan',
     cta_primary_href: '#karya',
     cta_cv_label: 'Unduh CV Formal',
-    cta_secondary_label: 'Buat Brief Proyek',
+    cta_secondary_label: 'Hubungi Aku',
     cta_secondary_href: '#kontak',
     meta_certification_label: 'BNSP 3D Animation Certified',
     pillar_cards: [
@@ -569,7 +646,7 @@ export const DEFAULT_SITE_CONTENT: SiteContentMap = {
         id: 'projects',
         value_source: 'projects_count',
         static_value: 9,
-        suffix: '+',
+        suffix: '',
         title: 'Proyek & Karya Utama',
         desc: 'Video, 3D animasi, branding acara, desain feed, hingga aplikasi web.',
         spot: 'rgba(0,97,255,0.12)',
@@ -578,25 +655,25 @@ export const DEFAULT_SITE_CONTENT: SiteContentMap = {
         id: 'achievements',
         value_source: 'achievements_count',
         static_value: 3,
-        suffix: '+',
+        suffix: '',
         title: 'Sertifikasi & Prestasi',
         desc: 'BNSP 3D Animation, Cisco Networking, dan Juara 2 Komik Strip.',
         spot: 'rgba(255,106,0,0.12)',
       },
       {
         id: 'coordinator',
-        value_source: 'static',
-        static_value: 2,
+        value_source: 'experiences_count',
+        static_value: 3,
         suffix: '',
-        title: 'Peran Koordinator Aktif',
-        desc: 'UKM INTERMEDIA & Volunteer Pentas Banjoemas.',
+        title: 'Pengalaman & Peran',
+        desc: 'Riwayat organisasi, peran koordinator, dan kolaborasi proyek.',
         spot: 'rgba(108,92,255,0.12)',
       },
       {
         id: 'tools',
-        value_source: 'static',
+        value_source: 'tools_count',
         static_value: 10,
-        suffix: '+',
+        suffix: '',
         title: 'Tools Kreatif & Dev',
         desc: 'Blender, Premiere Pro, CapCut, Illustrator, Photoshop, Figma, GitHub & Docker.',
         spot: 'rgba(15,191,95,0.12)',
@@ -786,8 +863,8 @@ export const DEFAULT_SITE_CONTENT: SiteContentMap = {
       description:
         'Mulai dari merumuskan ide dan konsep, produksi visual 2D/3D, sampai merakit antarmuka web — tiap tahap dikerjakan rapi dan terukur.',
     },
-    keahlian_creative_bars_title: 'Keahlian Kreatif & Produksi Visual',
-    keahlian_tech_bars_title: 'Keahlian Teknis & Pengembangan IT',
+    keahlian_creative_bars_title: 'Keahlian, Tools & Bukti Karya',
+    keahlian_tech_bars_title: 'Ringkasan Kategori Keahlian',
     keahlian_tool_icons: [],
     alur: {
       num: '3',
@@ -805,7 +882,7 @@ export const DEFAULT_SITE_CONTENT: SiteContentMap = {
       heading_highlight: 'lingkup sampai hasil.',
       heading_suffix: '',
       description:
-        'Gambaran layanan yang biasa saya kerjakan. Untuk menghitung detail brief proyek, lanjut ke bagian Kontak di bawah.',
+        'Gambaran layanan yang biasa aku kerjakan. Kalau mau ngobrol lebih lanjut, langsung aja lanjut ke bagian Kontak di bawah.',
     },
     layanan_eta_prefix: 'Est.',
     pengalaman: {
@@ -830,7 +907,7 @@ export const DEFAULT_SITE_CONTENT: SiteContentMap = {
     pencapaian_empty_text: 'Belum ada pencapaian yang dipublikasikan.',
     tentang: {
       num: '6',
-      tag: 'Tentang Saya',
+      tag: 'Tentang Aku',
       heading_prefix: 'Mahasiswa TI yang jatuh cinta pada',
       heading_highlight: 'visual & cerita.',
       heading_suffix: '',
@@ -847,12 +924,12 @@ export const DEFAULT_SITE_CONTENT: SiteContentMap = {
     },
     kontak: {
       num: '8',
-      tag: 'Kontak & Pembuat Brief',
-      heading_prefix: 'Punya acara, brand, atau proyek digital yang butuh',
-      heading_highlight: 'sentuhan visual?',
+      tag: 'Hubungi Aku',
+      heading_prefix: 'Punya ide, acara, atau proyek seru yang mau',
+      heading_highlight: 'diobrolin bareng?',
       heading_suffix: '',
       description:
-        'Hubungi langsung lewat Email atau WhatsApp, atau susun ringkasan proyek terstruktur melalui Pembuat Brief 3 langkah di bawah ini.',
+        'Langsung sapa aku lewat Email, WhatsApp, atau isi form singkat di bawah ini — santai aja, ceritain keperluanmu dulu.',
     },
   },
 
@@ -876,7 +953,7 @@ export const DEFAULT_SITE_CONTENT: SiteContentMap = {
     cta_label: '',
     cta_href: '#kontak',
     services: SERVICES_LIST.map((sv) => ({ ...sv, points: [...sv.points] })),
-    services_cta_label: 'Buat Brief →',
+    services_cta_label: 'Hubungi Aku →',
     creative_bento_title: 'Content Creation & Manajemen Produksi',
     creative_bento_desc:
       'Merancang strategi konten organisasi dan brand dari nol: menentukan angle cerita, menyusun kalender editorial, membuat naskah caption, dan mengarahkan tim kreatif, teknis, serta editor sampai tayang.',
@@ -910,26 +987,18 @@ export const DEFAULT_SITE_CONTENT: SiteContentMap = {
     web_bento_desc:
       'Membangun halaman web interaktif, game browser HTML5, hingga proyek kolaborasi dengan GitHub, Docker, dan analisis sistem informasi.',
     web_bento_tags: ['HTML/CSS/JS', 'Game 3D', 'GitHub', 'Docker'],
+    skill_cards_title: 'Keahlian, Tools & Bukti Karya',
+    skill_cards: DEFAULT_SKILL_CARDS.map((card) => ({ ...card })),
     creative_bars_title: 'Keahlian Kreatif & Produksi Visual',
-    creative_bars: [
-      { label: 'Content Strategy, Copywriting & Feed IG', pct: 92, color: '#0061ff' },
-      { label: 'Video Editing & Color Grading (Adobe Premiere Pro, CapCut)', pct: 90, color: '#ff6a00' },
-      { label: 'Desain Grafis & UI/UX (Figma UI/UX, Adobe Illustrator, Adobe Photoshop)', pct: 88, color: '#6c5cff' },
-      { label: '3D Modeling & Animasi (Blender · BNSP Certified)', pct: 86, color: '#0fbf5f' },
-    ],
+    creative_bars: [],
     tech_bars_title: 'Keahlian Teknis & Pengembangan IT',
-    tech_bars: [
-      { label: 'Frontend Web Interaktif (HTML/CSS/JS)', pct: 88, color: '#0061ff' },
-      { label: 'Prototyping, DFD/UML & Desain Sistem Informasi', pct: 85, color: '#6c5cff' },
-      { label: 'Kolaborasi GitHub & Docker', pct: 82, color: '#0fbf5f' },
-      { label: 'Leadership, Koordinasi Tim & Manajemen Event', pct: 91, color: '#ff6a00' },
-    ],
+    tech_bars: [],
   },
 
   about: {
     header: {
       num: '6',
-      tag: 'Tentang Saya',
+      tag: 'Tentang Aku',
       heading_prefix: 'Mahasiswa TI yang jatuh cinta pada',
       heading_highlight: 'visual & cerita.',
       heading_suffix: '',
@@ -989,17 +1058,17 @@ export const DEFAULT_SITE_CONTENT: SiteContentMap = {
     availability_badge: 'Terbuka proyek & kolaborasi',
     availability_dot_color: '#c6f135',
     copy_button_label: 'Salin',
-    builder_title: 'Pembuat Brief Proyek',
+    builder_title: 'Hubungi Aku',
     builder_subtitle:
-      'Lengkapi 3 langkah singkat untuk menyusun pesan brief otomatis siap kirim ke WhatsApp atau Email.',
+      'Isi singkat aja buat nyusun pesan otomatis yang langsung siap dikirim ke WhatsApp atau disalin.',
     step_labels: ['Kebutuhan & Scope', 'Budget & Timeline', 'Detail & Kontak'],
     field_labels: {
       step_badge_prefix: 'Langkah',
       service_label: 'Layanan yang Dibutuhkan',
       service_hint: '(bisa pilih lebih dari satu)',
       service_other_placeholder: 'Sebutkan layanan lainnya...',
-      service_error: 'Pilih minimal 1 layanan di Langkah 1.',
-      purpose_label: 'Tujuan Proyek',
+      service_error: 'Pilih minimal 1 layanan ya.',
+      purpose_label: 'Keperluan',
       deliverable_label: 'Jenis Output / Deliverable',
       deliverable_hint: '(multi-select)',
       deliverable_other_placeholder: 'Sebutkan output lainnya...',
@@ -1010,19 +1079,19 @@ export const DEFAULT_SITE_CONTENT: SiteContentMap = {
       deadline_label: 'Target Waktu / Deadline',
       target_date_label: 'Tanggal Target Selesai (opsional)',
       coordination_label: 'Preferensi Koordinasi',
-      sender_name_label: 'Nama Lengkap / Panggilan',
-      sender_name_placeholder: 'Nama kamu',
-      sender_name_error: 'Nama lengkap atau panggilan wajib diisi.',
-      brand_label: 'Nama Brand / Instansi / Organisasi',
-      brand_placeholder: 'Opsional',
+      sender_name_label: 'Nama kamu',
+      sender_name_placeholder: 'Contoh: Raka Pratama',
+      sender_name_error: 'Isi nama kamu dulu ya.',
+      brand_label: 'Asal instansi / tim (opsional)',
+      brand_placeholder: 'Contoh: Studio / Perusahaan / Komunitas',
       reply_contact_label: 'Kontak Balik (WA / Email / IG)',
       reply_contact_placeholder: 'Opsional',
       project_title_label: 'Judul Singkat Proyek',
       project_title_placeholder: 'Contoh: After Movie Seminar Nasional',
       project_title_error: 'Judul singkat proyek wajib diisi.',
-      detail_label: 'Deskripsi Detail Konsep',
+      detail_label: 'Ceritain singkat aja',
       detail_placeholder:
-        'Ceritakan tujuan, gaya visual, warna/nuansa, poin wajib yang harus ada, dan catatan khusus...',
+        'Misal butuh desain/3D/web, perkiraan waktu, atau info posisi magang...',
       reference_label: 'Link Referensi (Opsional)',
       reference_placeholder: 'Google Drive, Pinterest, Instagram, YouTube, Figma, dll.',
       prev_button_label: 'Sebelumnya',
@@ -1046,6 +1115,11 @@ export const DEFAULT_SITE_CONTENT: SiteContentMap = {
       { id: 'pur-event', label: 'Event / Organisasi', enabled: true },
       { id: 'pur-umkm', label: 'UMKM / Brand / Komersial', enabled: true },
     ],
+    keperluan_items: KEPERLUAN_OPTIONS.map((label, idx) => ({
+      id: `kep-${idx + 1}`,
+      label,
+      enabled: true,
+    })),
     deliverable_items: [
       { id: 'del-render', label: 'Render Gambar / Turntable', enabled: true },
       { id: 'del-poster', label: 'Poster / Konten Feed & Carousel', enabled: true },
@@ -1073,7 +1147,7 @@ export const DEFAULT_SITE_CONTENT: SiteContentMap = {
     coordination_items: [
       { id: 'crd-1', label: 'Chat WA saja', enabled: true },
       { id: 'crd-2', label: 'Butuh meeting online (Zoom/GMeet)', enabled: true },
-      { id: 'crd-3', label: 'Brief siap, langsung eksekusi', enabled: true },
+      { id: 'crd-3', label: 'Konsep siap, langsung eksekusi', enabled: true },
     ],
     service_options: [
       '3D Modeling & Animasi',
@@ -1090,6 +1164,7 @@ export const DEFAULT_SITE_CONTENT: SiteContentMap = {
       'Event / Organisasi',
       'UMKM / Brand / Komersial',
     ],
+    keperluan_options: [...KEPERLUAN_OPTIONS],
     deliverable_options: [
       'Render Gambar / Turntable',
       'Poster / Konten Feed & Carousel',
@@ -1117,16 +1192,16 @@ export const DEFAULT_SITE_CONTENT: SiteContentMap = {
     coordination_options: [
       'Chat WA saja',
       'Butuh meeting online (Zoom/GMeet)',
-      'Brief siap, langsung eksekusi',
+      'Konsep siap, langsung eksekusi',
     ],
     wa_opening: DEFAULT_WA_OPENING,
     wa_body_template: DEFAULT_WA_BODY_TEMPLATE,
     wa_closing: DEFAULT_WA_CLOSING,
-    preview_title: 'Live Preview Ringkasan Brief',
+    preview_title: 'Pratinjau Pesan WhatsApp',
     preview_badge: 'Otomatis',
-    send_wa_label: 'Kirim Brief ke WhatsApp',
+    send_wa_label: 'Kirim via WhatsApp',
     send_email_label: 'Kirim via Email',
-    copy_brief_label: 'Salin Brief',
+    copy_brief_label: 'Salin Pesan',
     use_custom_social_links: false,
     social_links: [],
   },

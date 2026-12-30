@@ -39,7 +39,7 @@ export function ColorGradingLab() {
   const sectionTag = cfg.section_tag?.trim() || 'Lab Color Grading';
 
   return (
-    <section id="lab" className="mx-auto max-w-6xl px-5 sm:px-6 pt-24 sm:pt-28">
+    <section id="lab" className="mx-auto max-w-6xl px-5 sm:px-6 pt-12 sm:pt-14 lg:pt-16 scroll-mt-24">
       <SectionLabel num={sectionNum} tag={sectionTag} />
       <div className="mt-4 grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
         <Reveal className="lg:col-span-7" blur>

@@ -37,6 +37,8 @@ export function AdminPage() {
   const [tab, setTab] = useState<AdminTab>('profil');
   const [loading, setLoading] = useState(true);
   const [seeding, setSeeding] = useState(false);
+  const [showSeedPanel, setShowSeedPanel] = useState(false);
+  const [seedArmed, setSeedArmed] = useState(false);
   const [bundle, setBundle] = useState<PortfolioBundle>({
     ...DEFAULT_PORTFOLIO,
     projects: [],
@@ -124,6 +126,8 @@ export function AdminPage() {
       notify('error', err instanceof Error ? err.message : 'Gagal melakukan seed data.');
     } finally {
       setSeeding(false);
+      setSeedArmed(false);
+      setShowSeedPanel(false);
     }
   }
 
@@ -192,15 +196,6 @@ export function AdminPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={seeding}
-              onClick={handleSeed}
-              className="inline-flex items-center gap-2 rounded-full bg-[#c6f135] px-4 py-2 text-xs sm:text-sm font-extrabold text-[#142006] shadow-xs transition hover:brightness-95 disabled:opacity-60 cursor-pointer"
-            >
-              <Database className="h-4 w-4" />
-              {seeding ? 'Mengisi Data...' : 'Isi Data Awal ke Supabase'}
-            </button>
             <button
               type="button"
               onClick={loadData}
@@ -354,6 +349,56 @@ export function AdminPage() {
             </motion.div>
           </AnimatePresence>
         )}
+
+        {/* Guarded Seed Utility (collapsed by default to prevent accidental clicks) */}
+        <details
+          open={showSeedPanel}
+          onToggle={(e) => {
+            const isOpen = (e.currentTarget as HTMLDetailsElement).open;
+            setShowSeedPanel(isOpen);
+            if (!isOpen) setSeedArmed(false);
+          }}
+          className="no-print rounded-2xl border border-[#101114]/10 bg-white/70 px-4 py-3 text-xs text-[#101114]/65"
+        >
+          <summary className="cursor-pointer font-bold select-none text-[#101114]/55 hover:text-[#101114]">
+            Pemeliharaan Data (Lanjutan)
+          </summary>
+          <div className="mt-3 space-y-2.5 border-t border-[#101114]/8 pt-3">
+            <p className="text-xs leading-relaxed text-[#92400e]">
+              <b>Peringatan:</b> Fitur <i>seed</i> data awal hanya digunakan saat database Supabase benar-benar masih kosong. Menjalankannya dapat menimpa baris yang memakai ID default.
+            </p>
+            {!seedArmed ? (
+              <button
+                type="button"
+                onClick={() => setSeedArmed(true)}
+                className="inline-flex items-center gap-2 rounded-full border border-[#b45309]/30 bg-[#fff4e5] px-4 py-2 text-xs font-bold text-[#92400e] hover:brightness-95 cursor-pointer"
+              >
+                <Database className="h-3.5 w-3.5" />
+                Buka Opsi Seed Data Awal
+              </button>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={seeding}
+                  onClick={handleSeed}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#b45309] px-4 py-2 text-xs font-extrabold text-white hover:brightness-95 disabled:opacity-60 cursor-pointer"
+                >
+                  <Database className="h-3.5 w-3.5" />
+                  {seeding ? 'Mengisi Data...' : 'Ya, Konfirmasi Isi Data Awal ke Supabase'}
+                </button>
+                <button
+                  type="button"
+                  disabled={seeding}
+                  onClick={() => setSeedArmed(false)}
+                  className="inline-flex items-center gap-2 rounded-full border border-[#101114]/15 bg-white px-3.5 py-2 text-xs font-bold text-[#101114]/70 hover:bg-[#f3f3f5] cursor-pointer"
+                >
+                  Batal
+                </button>
+              </div>
+            )}
+          </div>
+        </details>
       </main>
 
       {/* Toast Stack */}

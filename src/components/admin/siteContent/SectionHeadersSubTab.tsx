@@ -157,7 +157,7 @@ export function SectionHeadersSubTab({ value, onSaved, notify }: SectionHeadersS
         <div>
           <h4 className="text-sm font-extrabold tracking-tight">Seksi 2 — Keahlian &amp; Tools</h4>
           <p className="text-xs text-[#101114]/55">
-            Data daftar keahlian CV tetap ada di tab <b>Pengalaman, Pendidikan &amp; Keahlian</b>. Isi kartu Bento &amp; bar persentase dapat diedit di sub-tab <b>Alur Kerja</b>.
+            Data kategori keahlian CV tetap ada di tab <b>Pengalaman, Pendidikan &amp; Keahlian</b>. Isi kartu keahlian (Level, Tools/Fokus &amp; Bukti Karya) dapat diedit di sub-tab <b>Alur Kerja</b>.
           </p>
         </div>
         <SectionHeaderFields
@@ -165,7 +165,7 @@ export function SectionHeadersSubTab({ value, onSaved, notify }: SectionHeadersS
           onChange={(next) => updateBlock('keahlian', next)}
         />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-[#101114]/8 pt-4">
-          <Field label="Judul Panel Bar Kreatif">
+          <Field label="Judul Seksi Kartu Keahlian">
             <input
               type="text"
               value={draft.keahlian_creative_bars_title}
@@ -175,7 +175,7 @@ export function SectionHeadersSubTab({ value, onSaved, notify }: SectionHeadersS
               className={`${inputClass} py-2`}
             />
           </Field>
-          <Field label="Judul Panel Bar Teknis">
+          <Field label="Judul Ringkasan Kategori Keahlian">
             <input
               type="text"
               value={draft.keahlian_tech_bars_title}

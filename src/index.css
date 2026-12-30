@@ -24,6 +24,15 @@ body {
   overflow-x: clip;
 }
 
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 @keyframes marqueeScroll {
   from {
     transform: translateX(0);

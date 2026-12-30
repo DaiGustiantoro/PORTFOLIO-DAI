@@ -1,21 +1,44 @@
-export type AppRoute = '/' | '/login' | '/admin';
+export type AppRoute =
+  | '/'
+  | '/login'
+  | '/admin'
+  | '/proyek'
+  | '/sertifikasi'
+  | '/pengalaman'
+  | '/tools';
 
-/** Baca rute aktif dari pathname (prioritas) atau hash fallback (#/login, #/admin) */
+function matchRoute(raw: string): AppRoute | null {
+  const clean = raw.replace(/\/+$/, '') || '/';
+  if (clean === '/admin' || clean.startsWith('/admin/')) return '/admin';
+  if (clean === '/login' || clean.startsWith('/login/')) return '/login';
+  if (clean === '/proyek' || clean.startsWith('/proyek/')) return '/proyek';
+  if (clean === '/sertifikasi' || clean.startsWith('/sertifikasi/')) return '/sertifikasi';
+  if (clean === '/pengalaman' || clean.startsWith('/pengalaman/')) return '/pengalaman';
+  if (clean === '/tools' || clean.startsWith('/tools/')) return '/tools';
+  return null;
+}
+
+/** Baca rute aktif dari pathname (prioritas) atau hash fallback (#/proyek, #/admin, dst.) */
 export function getCurrentRoute(): AppRoute {
   const hash = window.location.hash.replace(/^#/, '');
-  if (hash === '/admin' || hash.startsWith('/admin/')) return '/admin';
-  if (hash === '/login' || hash.startsWith('/login/')) return '/login';
+  const hashMatch = matchRoute(hash);
+  if (hashMatch) return hashMatch;
 
   const path = window.location.pathname.replace(/\/+$/, '') || '/';
-  if (path === '/admin' || path.startsWith('/admin/')) return '/admin';
-  if (path === '/login' || path.startsWith('/login/')) return '/login';
-  return '/';
+  return matchRoute(path) || '/';
 }
 
 /** Navigasi SPA tanpa reload penuh — kompatibel di preview maupun build produksi */
-export function navigateTo(route: AppRoute): void {
-  const target = route === '/' ? '/' : route;
-  if (window.location.pathname !== target || window.location.hash) {
+export function navigateTo(route: AppRoute, options?: { hash?: string }): void {
+  const hashSuffix = options?.hash
+    ? options.hash.startsWith('#')
+      ? options.hash
+      : `#${options.hash}`
+    : '';
+  const target = `${route === '/' ? '/' : route}${hashSuffix}`;
+
+  const currentFull = `${window.location.pathname}${window.location.hash}`;
+  if (currentFull !== target) {
     try {
       window.history.pushState({}, '', target);
     } catch {
@@ -23,4 +46,7 @@ export function navigateTo(route: AppRoute): void {
     }
   }
   window.dispatchEvent(new PopStateEvent('popstate'));
+  if (!hashSuffix) {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
 }

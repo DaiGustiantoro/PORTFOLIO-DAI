@@ -157,6 +157,7 @@ export type {
   SiteContentKey,
   SiteContentMap,
   SiteContentSource,
+  SkillCardItem,
   SkillProgressBarItem,
   StatementBadgeItem,
   TeamAvatarBadge,

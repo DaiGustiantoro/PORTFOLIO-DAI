@@ -341,7 +341,7 @@ export const PRINCIPLES_LIST = [
 export const FAQ_ITEMS = [
   {
     q: "Siapa Da'i Gustiantoro?",
-    a: 'Mahasiswa Teknologi Informasi (S1) semester 5 kelas TI24A di Universitas Amikom Purwokerto (NIM 24SA31A005) yang memiliki sertifikasi kompetensi BNSP 3D Animation. Di organisasi, saya menjabat Koordinator Content Creator UKM INTERMEDIA periode 2025/2026 dan Koordinator Volunteer Pentas Banjoemas.',
+    a: 'Mahasiswa Teknologi Informasi (S1) semester 5 kelas TI24A di Universitas Amikom Purwokerto (NIM 24SA31A005) yang memiliki sertifikasi kompetensi BNSP 3D Animation. Di organisasi, aku menjabat Koordinator Content Creator UKM INTERMEDIA periode 2025/2026 dan Koordinator Volunteer Pentas Banjoemas.',
   },
   {
     q: 'Keahlian utamanya apa saja?',
@@ -357,7 +357,7 @@ export const FAQ_ITEMS = [
   },
   {
     q: 'Bisa kolaborasi untuk proyek apa saja?',
-    a: 'Dokumentasi dan after movie acara, manajemen feed Instagram & poster publikasi, aset atau animasi 3D low-poly, color grading video UMKM/brand, desain UI/UX di Figma, hingga pembuatan landing page atau web portofolio interaktif. Kamu bisa langsung menyusun brief lewat Pembuat Brief Proyek di bagian Kontak.',
+    a: 'Dokumentasi dan after movie acara, manajemen feed Instagram & poster publikasi, aset atau animasi 3D low-poly, color grading video UMKM/brand, desain UI/UX di Figma, hingga pembuatan landing page atau web portofolio interaktif. Kamu bisa langsung ngobrol lewat form Hubungi Aku di bagian Kontak.',
   },
   {
     q: 'Apakah data portofolio ini bisa diperbarui lewat dashboard admin?',

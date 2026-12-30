@@ -14,7 +14,6 @@ import {
   Box,
   Briefcase,
   Check,
-  Code2,
   Copy,
   Download,
   ExternalLink,
@@ -22,7 +21,6 @@ import {
   FileText,
   Layers,
   Menu,
-  Palette,
   PenTool,
   Plus,
   Printer,
@@ -35,6 +33,10 @@ import {
 import { FormalCvSheet } from '../components/cv/FormalCvSheet';
 import { ContactBriefSection } from '../components/portfolio/ContactBriefSection';
 import { HangingChips } from '../components/portfolio/HangingChips';
+import {
+  CAROUSEL_SLIDE_CLASS,
+  HorizontalCarousel,
+} from '../components/portfolio/HorizontalCarousel';
 import { ColorGradingLab, TimelineStudio } from '../components/portfolio/InteractiveLabs';
 import {
   AnimatedCounter,
@@ -49,10 +51,12 @@ import {
   WordReveal,
   type RevealVariant,
 } from '../components/portfolio/MotionPrimitives';
+import { ProjectDetailModal } from '../components/portfolio/ProjectDetailModal';
 import { ProjectVisualCard } from '../components/portfolio/ProjectVisualCard';
 import {
   formatFooterCopyright,
   sanitizeNavOrAnchorHref,
+  sanitizePublicContactCopy,
   sanitizeSocialHref,
 } from '../lib/contactBriefHelpers';
 import { downloadFormalCvDoc, triggerPrintFormalCv } from '../lib/cvExport';
@@ -65,7 +69,13 @@ import {
   WORKFLOW_STEPS,
 } from '../lib/portfolioContent';
 import { navigateTo } from '../lib/router';
+import { DEFAULT_SKILL_CARDS } from '../lib/siteContent';
 import { useSiteContent } from '../lib/SiteContentContext';
+import {
+  computePortfolioStats,
+  inferAchievementBadge,
+  resolveMetricCardMeta,
+} from '../lib/statsHelpers';
 import { safeUrl } from '../lib/supabase';
 import type { PortfolioBundle, ProjectRow } from '../lib/types';
 
@@ -75,31 +85,15 @@ interface ToastItem {
   text: string;
 }
 
-const CREATIVE_BARS = [
-  { label: 'Content Strategy, Copywriting & Feed IG', pct: 92, color: '#0061ff' },
-  { label: 'Video Editing & Color Grading (Adobe Premiere Pro, CapCut)', pct: 90, color: '#ff6a00' },
-  { label: 'Desain Grafis & UI/UX (Figma UI/UX, Adobe Illustrator, Adobe Photoshop)', pct: 88, color: '#6c5cff' },
-  { label: '3D Modeling & Animasi (Blender · BNSP Certified)', pct: 86, color: '#0fbf5f' },
-];
-
-const TECH_BARS = [
-  { label: 'Frontend Web Interaktif (HTML/CSS/JS)', pct: 88, color: '#0061ff' },
-  { label: 'Prototyping, DFD/UML & Desain Sistem Informasi', pct: 85, color: '#6c5cff' },
-  { label: 'Kolaborasi GitHub & Docker', pct: 82, color: '#0fbf5f' },
-  { label: 'Leadership, Koordinasi Tim & Manajemen Event', pct: 91, color: '#ff6a00' },
-];
-
 const CYCLE_VARIANTS: RevealVariant[] = ['pop', 'tilt', 'flip', 'pop'];
 
-function inferAchievementBadge(title: string): string {
-  const lower = title.toLowerCase();
-  if (lower.includes('bnsp') || lower.includes('sertifikasi')) return 'Sertifikasi Nasional';
-  if (lower.includes('juara') || lower.includes('lomba')) return 'Penghargaan Kompetisi';
-  if (lower.includes('cisco') || lower.includes('credential')) return 'Kredensial Digital IT';
-  return 'Pencapaian';
-}
-
-export function PortfolioPage({ bundle }: { bundle: PortfolioBundle }) {
+export function PortfolioPage({
+  bundle,
+  loading = false,
+}: {
+  bundle: PortfolioBundle;
+  loading?: boolean;
+}) {
   const heroRef = useRef<HTMLElement | null>(null);
   const { scrollYProgress } = useScroll();
   const smoothProgress = useSpring(scrollYProgress, {
@@ -235,6 +229,8 @@ export function PortfolioPage({ bundle }: { bundle: PortfolioBundle }) {
     () => [...bundle.education].sort((a, b) => a.sort_order - b.sort_order),
     [bundle.education]
   );
+
+  const portfolioStats = useMemo(() => computePortfolioStats(bundle), [bundle]);
 
   const photoUrl = safeUrl(bundle.profile.photo_url);
   const nick = bundle.profile.nickname || 'Dai';
@@ -415,6 +411,14 @@ export function PortfolioPage({ bundle }: { bundle: PortfolioBundle }) {
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
+            <motion.a
+              href="#kontak"
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.94 }}
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#101114]/15 bg-white px-3.5 py-2 text-xs font-bold text-[#101114] hover:border-[#0061ff]/40 hover:text-[#0061ff] transition"
+            >
+              <span>Hubungi Aku</span>
+            </motion.a>
             <motion.button
               type="button"
               whileHover={{ scale: 1.05 }}
@@ -458,6 +462,14 @@ export function PortfolioPage({ bundle }: { bundle: PortfolioBundle }) {
                   </a>
                 ))}
               </div>
+              <a
+                href="#kontak"
+                onClick={() => setDrawerOpen(false)}
+                className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#0061ff] px-4 py-2.5 text-sm font-bold text-white hover:brightness-110 transition"
+              >
+                <span>Hubungi Aku</span>
+                <ArrowRight className="h-4 w-4" />
+              </a>
             </motion.div>
           ) : null}
         </AnimatePresence>
@@ -467,7 +479,7 @@ export function PortfolioPage({ bundle }: { bundle: PortfolioBundle }) {
         {/* ================= HERO ================= */}
         <section
           ref={heroRef}
-          className="relative overflow-hidden pt-28 sm:pt-36 pb-16 sm:pb-24 min-h-[700px] flex items-center"
+          className="relative overflow-hidden pt-24 sm:pt-28 pb-12 sm:pb-16 min-h-[600px] lg:min-h-[640px] flex items-center"
         >
           {/* Ambient Moving Parallax Gradient Orbs + Cursor Aura */}
           <CursorAura containerRef={heroRef} />
@@ -576,7 +588,7 @@ export function PortfolioPage({ bundle }: { bundle: PortfolioBundle }) {
                     whileTap={{ scale: 0.94 }}
                     className="inline-flex items-center gap-2 rounded-full bg-[#101114] px-6 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#23252c] transition"
                   >
-                    {heroCfg.cta_primary_label}
+                    {sanitizePublicContactCopy(heroCfg.cta_primary_label)}
                   </motion.a>
                 </MagneticWrap>
                 <MagneticWrap>
@@ -598,7 +610,7 @@ export function PortfolioPage({ bundle }: { bundle: PortfolioBundle }) {
                     whileTap={{ scale: 0.94 }}
                     className="group inline-flex items-center gap-2 rounded-full border border-[#101114]/15 bg-white px-6 py-3 text-sm font-bold text-[#101114] hover:bg-[#f3f3f5] transition"
                   >
-                    {heroCfg.cta_secondary_label}
+                    {sanitizePublicContactCopy(heroCfg.cta_secondary_label, 'Hubungi Aku')}
                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                   </motion.a>
                 </MagneticWrap>
@@ -628,7 +640,7 @@ export function PortfolioPage({ bundle }: { bundle: PortfolioBundle }) {
             {/* Hero Pillar Cards: 3D Tilt + Spotlight + Continuous gentle bob */}
             <motion.div
               style={{ y: heroCardsY }}
-              className="mt-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-left"
+              className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 text-left"
             >
               {heroCfg.pillar_cards.map((card, i) => (
                 <TiltSpotlightCard
@@ -659,7 +671,7 @@ export function PortfolioPage({ bundle }: { bundle: PortfolioBundle }) {
         </section>
 
         {/* ================= STATEMENT & METRICS ================= */}
-        <section className="relative mx-auto max-w-6xl px-5 sm:px-6 pt-8 pb-16">
+        <section className="relative mx-auto max-w-6xl px-5 sm:px-6 pt-8 pb-12">
           <ParallaxAccent
             rangeY={[-26, 26]}
             rangeRotate={[-18, 22]}
@@ -753,26 +765,58 @@ export function PortfolioPage({ bundle }: { bundle: PortfolioBundle }) {
 
           <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {heroCfg.metrics.map((m, idx) => {
-              const targetVal =
-                m.value_source === 'projects_count'
-                  ? sortedProjects.length
-                  : m.value_source === 'achievements_count'
-                    ? publishedAchievements.length
-                    : m.static_value;
-              return (
+              const meta = resolveMetricCardMeta(m, portfolioStats);
+              const cardContent = (
                 <TiltSpotlightCard
-                  key={m.id || m.title}
                   delay={idx * 0.08}
                   variant={CYCLE_VARIANTS[idx % CYCLE_VARIANTS.length]}
                   spotlightColor={m.spot}
-                  className="rounded-3xl border border-[#101114]/8 bg-white p-6 shadow-xs"
+                  className={`group h-full rounded-3xl border border-[#101114]/8 bg-white p-6 shadow-xs transition-all ${
+                    meta.route
+                      ? 'cursor-pointer hover:-translate-y-1 hover:border-[#0061ff]/40 hover:shadow-md'
+                      : ''
+                  }`}
                 >
-                  <div className="text-4xl font-black tracking-tight text-[#101114]">
-                    <AnimatedCounter target={targetVal} suffix={m.suffix} />
+                  <div className="flex h-full flex-col justify-between">
+                    <div>
+                      <div className="text-4xl font-black tracking-tight text-[#101114] tabular-nums">
+                        {loading ? (
+                          <span className="inline-block h-9 w-14 animate-pulse rounded-xl bg-[#101114]/10" />
+                        ) : (
+                          <AnimatedCounter target={meta.value} suffix={meta.suffix} />
+                        )}
+                      </div>
+                      <b className="mt-2 block text-sm font-extrabold group-hover:text-[#0061ff] transition-colors">
+                        {meta.title}
+                      </b>
+                      <p className="mt-1 text-xs text-[#101114]/55 leading-relaxed">{m.desc}</p>
+                    </div>
+                    {meta.route ? (
+                      <div className="mt-4 pt-3 border-t border-[#101114]/8 flex items-center justify-between text-xs font-extrabold text-[#0061ff]">
+                        <span>Lihat detail</span>
+                        <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+                      </div>
+                    ) : null}
                   </div>
-                  <b className="mt-2 block text-sm font-extrabold">{m.title}</b>
-                  <p className="mt-1 text-xs text-[#101114]/55 leading-relaxed">{m.desc}</p>
                 </TiltSpotlightCard>
+              );
+
+              return meta.route ? (
+                <a
+                  key={m.id || m.title}
+                  href={meta.route}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigateTo(meta.route!);
+                  }}
+                  className="block h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0061ff] rounded-3xl"
+                >
+                  {cardContent}
+                </a>
+              ) : (
+                <div key={m.id || m.title} className="h-full">
+                  {cardContent}
+                </div>
               );
             })}
           </div>
@@ -797,7 +841,7 @@ export function PortfolioPage({ bundle }: { bundle: PortfolioBundle }) {
         ) : null}
 
         {/* ================= 1 KARYA ================= */}
-        <section id="karya" className="relative mx-auto max-w-6xl px-5 sm:px-6 pt-24 sm:pt-28 scroll-mt-20">
+        <section id="karya" className="relative mx-auto max-w-6xl px-5 sm:px-6 pt-12 sm:pt-14 lg:pt-16 scroll-mt-24">
           <ParallaxAccent
             rangeY={[-36, 36]}
             rangeRotate={[-24, 24]}
@@ -806,7 +850,20 @@ export function PortfolioPage({ bundle }: { bundle: PortfolioBundle }) {
             <div className="h-full w-full" />
           </ParallaxAccent>
 
-          <SectionLabel num={sectionHeaders.karya.num || '1'} tag={sectionHeaders.karya.tag || 'Karya Pilihan'} />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <SectionLabel num={sectionHeaders.karya.num || '1'} tag={sectionHeaders.karya.tag || 'Karya Pilihan'} />
+            <a
+              href="/proyek"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo('/proyek');
+              }}
+              className="group inline-flex items-center gap-1.5 rounded-full border border-[#101114]/12 bg-white px-3.5 py-1.5 text-xs font-extrabold text-[#0061ff] shadow-xs hover:border-[#0061ff]/40 hover:bg-[#0061ff]/5 transition"
+            >
+              <span>Lihat semua</span>
+              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+            </a>
+          </div>
           <div className="mt-4 grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
             <Reveal className="lg:col-span-7" blur variant="left">
               <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.08]">
@@ -868,50 +925,54 @@ export function PortfolioPage({ bundle }: { bundle: PortfolioBundle }) {
             })}
           </Reveal>
 
-          {/* Works Grid with 3D Tilt + Spotlight */}
+          {/* Works Horizontal Carousel with 3D Tilt + Spotlight */}
           {filteredProjects.length === 0 ? (
-            <div className="mt-8 rounded-3xl border border-dashed border-[#101114]/15 bg-white p-10 text-center text-sm font-semibold text-[#101114]/55">
+            <div className="mt-6 rounded-3xl border border-dashed border-[#101114]/15 bg-white p-10 text-center text-sm font-semibold text-[#101114]/55">
               {sectionHeaders.karya_empty_text || 'Belum ada karya pada kategori ini.'}
             </div>
           ) : (
-            <motion.div layout className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              <AnimatePresence mode="popLayout">
+            <Reveal className="mt-6" variant="up">
+              <HorizontalCarousel
+                itemCount={filteredProjects.length}
+                resetKey={activeFilter}
+                label="Karya Pilihan"
+              >
                 {filteredProjects.map((project, idx) => (
-                  <TiltSpotlightCard
-                    key={project.id}
-                    delay={Math.min(idx * 0.05, 0.25)}
-                    variant={CYCLE_VARIANTS[idx % CYCLE_VARIANTS.length]}
-                    maxTilt={6}
-                    spotlightColor="rgba(0, 97, 255, 0.13)"
-                    onClick={() => setSelectedProject(project)}
-                    className="group cursor-pointer rounded-3xl border border-[#101114]/10 bg-white p-4 shadow-xs hover:border-[#0061ff]/40 transition-colors"
-                  >
-                    <div className="flex h-full flex-col">
-                      <ProjectVisualCard project={project} />
-                      <div className="mt-4 flex items-center justify-between gap-2 text-[11px] font-bold">
-                        <span className="rounded-full bg-[#f3f3f5] px-2.5 py-1 text-[#101114]/75 truncate">
-                          {project.category}
-                        </span>
-                        <span className="text-[#101114]/45 shrink-0">{project.year}</span>
+                  <div key={project.id} className={CAROUSEL_SLIDE_CLASS}>
+                    <TiltSpotlightCard
+                      immediate
+                      maxTilt={6}
+                      spotlightColor="rgba(0, 97, 255, 0.13)"
+                      onClick={() => setSelectedProject(project)}
+                      className="group w-full h-full cursor-pointer rounded-3xl border border-[#101114]/10 bg-white p-4 shadow-xs hover:border-[#0061ff]/40 transition-colors"
+                    >
+                      <div className="flex h-full flex-col">
+                        <ProjectVisualCard project={project} />
+                        <div className="mt-3.5 flex items-center justify-between gap-2 text-[11px] font-bold">
+                          <span className="rounded-full bg-[#f3f3f5] px-2.5 py-1 text-[#101114]/75 truncate">
+                            {project.category}
+                          </span>
+                          <span className="text-[#101114]/45 shrink-0">{project.year}</span>
+                        </div>
+                        <h3 className="mt-2 text-base font-extrabold tracking-tight group-hover:text-[#0061ff] transition-colors">
+                          {project.title}
+                        </h3>
+                        <p className="mt-1.5 text-xs text-[#101114]/60 leading-relaxed line-clamp-2 flex-1">
+                          {project.summary}
+                        </p>
+                        <div className="mt-3.5 flex items-center justify-between border-t border-[#101114]/8 pt-3 text-xs font-bold text-[#101114]/75">
+                          <span className="truncate">{project.role}</span>
+                          <span className="inline-flex items-center gap-1 text-[#0061ff] shrink-0">
+                            {sectionHeaders.karya_detail_label || 'Detail'}
+                            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+                          </span>
+                        </div>
                       </div>
-                      <h3 className="mt-2.5 text-base font-extrabold tracking-tight group-hover:text-[#0061ff] transition-colors">
-                        {project.title}
-                      </h3>
-                      <p className="mt-1.5 text-xs text-[#101114]/60 leading-relaxed line-clamp-2 flex-1">
-                        {project.summary}
-                      </p>
-                      <div className="mt-4 flex items-center justify-between border-t border-[#101114]/8 pt-3 text-xs font-bold text-[#101114]/75">
-                        <span className="truncate">{project.role}</span>
-                        <span className="inline-flex items-center gap-1 text-[#0061ff] shrink-0">
-                          {sectionHeaders.karya_detail_label || 'Detail'}
-                          <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
-                        </span>
-                      </div>
-                    </div>
-                  </TiltSpotlightCard>
+                    </TiltSpotlightCard>
+                  </div>
                 ))}
-              </AnimatePresence>
-            </motion.div>
+              </HorizontalCarousel>
+            </Reveal>
           )}
         </section>
 
@@ -919,7 +980,7 @@ export function PortfolioPage({ bundle }: { bundle: PortfolioBundle }) {
         <ColorGradingLab />
 
         {/* ================= 2 KEAHLIAN ================= */}
-        <section id="keahlian" className="relative mx-auto max-w-6xl px-5 sm:px-6 pt-24 sm:pt-28 scroll-mt-20">
+        <section id="keahlian" className="relative mx-auto max-w-6xl px-5 sm:px-6 pt-12 sm:pt-14 lg:pt-16 scroll-mt-24">
           <ParallaxAccent
             rangeY={[28, -28]}
             rangeRotate={[0, 90]}
@@ -1088,63 +1149,163 @@ export function PortfolioPage({ bundle }: { bundle: PortfolioBundle }) {
             </TiltSpotlightCard>
           </div>
 
-          {/* Animated Skill Progress Bars */}
-          <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-5">
-            {[
-              {
-                title: sectionHeaders.keahlian_creative_bars_title || workflowCfg.creative_bars_title,
-                icon: <Palette className="h-4 w-4" />,
-                iconBg: '#0061ff',
-                bars: workflowCfg.creative_bars,
-                variant: 'left' as RevealVariant,
-              },
-              {
-                title: sectionHeaders.keahlian_tech_bars_title || workflowCfg.tech_bars_title,
-                icon: <Code2 className="h-4 w-4" />,
-                iconBg: '#101114',
-                bars: workflowCfg.tech_bars,
-                variant: 'right' as RevealVariant,
-              },
-            ].map((panel, pIdx) => (
-              <Reveal
-                key={`${panel.title}-${pIdx}`}
-                delay={pIdx * 0.08}
-                variant={panel.variant}
-                className="rounded-3xl border border-[#101114]/10 bg-white p-6 shadow-xs"
+          {/* Skill Cards: Bidang + Level/Peran + Tools/Fokus + Bukti Karya (no percentage bars) */}
+          <div className="mt-8 space-y-5">
+            <Reveal variant="up" className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-lg sm:text-xl font-extrabold tracking-tight">
+                {workflowCfg.skill_cards_title ||
+                  sectionHeaders.keahlian_creative_bars_title ||
+                  'Keahlian, Tools & Bukti Karya'}
+              </h3>
+            </Reveal>
+
+            <Reveal variant="up">
+              <HorizontalCarousel
+                itemCount={
+                  (workflowCfg.skill_cards && workflowCfg.skill_cards.length > 0
+                    ? workflowCfg.skill_cards
+                    : DEFAULT_SKILL_CARDS
+                  ).length
+                }
+                label="Keahlian, Tools & Bukti Karya"
               >
-                <h4 className="flex items-center gap-2.5 text-sm font-extrabold">
-                  <motion.span
-                    whileHover={{ rotate: 180 }}
-                    transition={{ type: 'spring', stiffness: 260, damping: 16 }}
-                    className="grid h-8 w-8 place-items-center rounded-xl text-white"
-                    style={{ background: panel.iconBg }}
-                  >
-                    {panel.icon}
-                  </motion.span>
-                  {panel.title}
-                </h4>
-                <div className="mt-5 space-y-4">
-                  {panel.bars.map((bar, bIdx) => (
-                    <div key={`${bar.label}-${bIdx}`}>
-                      <div className="flex items-center justify-between text-xs font-bold gap-2 mb-1.5">
-                        <span className="text-[#101114]/85">{bar.label}</span>
-                        <span className="text-[#101114]/55 shrink-0">{bar.pct}%</span>
-                      </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-[#f3f3f5]">
-                        <motion.div
-                          initial={{ width: 0 }}
-                          whileInView={{ width: `${bar.pct}%` }}
-                          viewport={VIEWPORT_ONCE}
-                          transition={{ duration: 0.9, delay: 0.08 + bIdx * 0.08, ease: EASE_SMOOTH }}
-                          className="h-full rounded-full"
-                          style={{ background: bar.color }}
-                        />
-                      </div>
+                {(workflowCfg.skill_cards && workflowCfg.skill_cards.length > 0
+                  ? workflowCfg.skill_cards
+                  : DEFAULT_SKILL_CARDS
+                ).map((card, cIdx) => {
+                  const accent = /^#[0-9a-fA-F]{6}$/.test((card.color || '').trim())
+                    ? card.color.trim()
+                    : '#0061ff';
+                  const toolChips = (card.tools || '')
+                    .split(',')
+                    .map((t) => t.trim())
+                    .filter(Boolean);
+                  const isFokus = card.tools_label === 'Fokus';
+                  return (
+                    <div key={card.id || `${card.title}-${cIdx}`} className={CAROUSEL_SLIDE_CLASS}>
+                      <TiltSpotlightCard
+                        immediate
+                        spotlightColor={`${accent}22`}
+                        className="w-full h-full rounded-3xl border border-[#101114]/10 bg-white p-5 sm:p-6 shadow-xs flex flex-col"
+                      >
+                        <div className="flex h-full flex-col justify-between gap-4">
+                          <div className="space-y-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span
+                                className="h-2.5 w-2.5 rounded-full shrink-0"
+                                style={{ background: accent }}
+                              />
+                              <span
+                                className="rounded-full px-2.5 py-0.5 text-[11px] font-extrabold tracking-tight"
+                                style={{
+                                  background: `${accent}18`,
+                                  color: accent,
+                                }}
+                              >
+                                {card.badge}
+                              </span>
+                            </div>
+
+                            <h4 className="text-base font-extrabold leading-snug text-[#101114]">
+                              {card.title}
+                            </h4>
+
+                            <div className="space-y-1.5">
+                              <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#101114]/45">
+                                {isFokus ? 'Fokus' : 'Tools'}
+                              </div>
+                              {isFokus ? (
+                                <p className="text-xs font-semibold text-[#101114]/80 leading-relaxed">
+                                  {card.tools}
+                                </p>
+                              ) : (
+                                <div className="flex flex-wrap gap-1.5">
+                                  {toolChips.map((tool, tIdx) => (
+                                    <span
+                                      key={`${tool}-${tIdx}`}
+                                      className="rounded-full border border-[#101114]/10 bg-[#fbfbfc] px-2.5 py-0.5 text-[11px] font-bold text-[#101114]/80"
+                                    >
+                                      {tool}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="border-t border-[#101114]/8 pt-3 space-y-1">
+                            <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#101114]/45">
+                              Bukti Karya
+                            </div>
+                            <p className="text-xs text-[#101114]/70 leading-relaxed">
+                              {card.evidence}
+                            </p>
+                          </div>
+                        </div>
+                      </TiltSpotlightCard>
                     </div>
-                  ))}
+                  );
+                })}
+              </HorizontalCarousel>
+            </Reveal>
+
+            {/* Supabase skills_grouped compatibility block (clean badges, no percentages) */}
+            {bundle.skills_grouped.length > 0 ? (
+              <Reveal
+                delay={0.08}
+                variant="up"
+                className="rounded-3xl border border-[#101114]/10 bg-white p-4 sm:p-5 shadow-xs space-y-3"
+              >
+                <div className="text-xs font-extrabold uppercase tracking-wider text-[#101114]/55">
+                  {sectionHeaders.keahlian_tech_bars_title || 'Ringkasan Kategori Keahlian'}
+                </div>
+                <div
+                  className={`grid grid-cols-1 gap-3 items-stretch ${
+                    bundle.skills_grouped.length === 1
+                      ? ''
+                      : bundle.skills_grouped.length === 2
+                        ? 'sm:grid-cols-2'
+                        : bundle.skills_grouped.length === 3
+                          ? 'sm:grid-cols-2 lg:grid-cols-3'
+                          : 'sm:grid-cols-2 lg:grid-cols-4'
+                  }`}
+                >
+                  {[...bundle.skills_grouped]
+                    .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+                    .map((grp, gIdx, arr) => {
+                      const items = (grp.items || '')
+                        .split(',')
+                        .map((s) => s.trim())
+                        .filter(Boolean);
+                      const isLast = gIdx === arr.length - 1;
+                      const spanClass =
+                        arr.length === 3 && isLast
+                          ? 'sm:col-span-2 lg:col-span-1'
+                          : arr.length > 4 && arr.length % 2 === 1 && isLast
+                            ? 'sm:col-span-2 lg:col-span-1'
+                            : '';
+                      return (
+                        <div
+                          key={grp.id}
+                          className={`rounded-2xl border border-[#101114]/8 bg-[#fbfbfc] p-3.5 space-y-2 ${spanClass}`}
+                        >
+                          <div className="text-xs font-extrabold text-[#101114]">{grp.label}</div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {items.map((it, idx) => (
+                              <span
+                                key={`${grp.id}-${idx}`}
+                                className="rounded-full bg-white border border-[#101114]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#101114]/75"
+                              >
+                                {it}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
                 </div>
               </Reveal>
-            ))}
+            ) : null}
           </div>
 
           {/* Tool Marquee */}
@@ -1185,7 +1346,7 @@ export function PortfolioPage({ bundle }: { bundle: PortfolioBundle }) {
         </section>
 
         {/* ================= 3 ALUR KERJA ================= */}
-        <section id="alur" className="mx-auto max-w-6xl px-5 sm:px-6 pt-24 sm:pt-28 scroll-mt-20">
+        <section id="alur" className="mx-auto max-w-6xl px-5 sm:px-6 pt-12 sm:pt-14 lg:pt-16 scroll-mt-24">
           <div className="text-center max-w-2xl mx-auto">
             <SectionLabel num={workflowCfg.header.num || '3'} tag={workflowCfg.header.tag || 'Alur Kerja'} center />
             <Reveal blur variant="pop">
@@ -1207,16 +1368,30 @@ export function PortfolioPage({ bundle }: { bundle: PortfolioBundle }) {
           </div>
 
           {activeWorkflowSteps.length > 0 ? (
-            <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div
+              className={`mt-8 grid grid-cols-1 gap-4 items-stretch ${
+                activeWorkflowSteps.length === 1
+                  ? ''
+                  : activeWorkflowSteps.length === 2
+                    ? 'sm:grid-cols-2'
+                    : activeWorkflowSteps.length === 3
+                      ? 'sm:grid-cols-2 lg:grid-cols-3'
+                      : 'sm:grid-cols-2 lg:grid-cols-4'
+              }`}
+            >
               {activeWorkflowSteps.map((st, idx) => {
                 const iconImg = safeUrl(st.image_url);
+                const spanClass =
+                  activeWorkflowSteps.length === 3 && idx === 2
+                    ? 'sm:col-span-2 lg:col-span-1'
+                    : '';
                 return (
                   <TiltSpotlightCard
                     key={`${st.num}-${idx}`}
                     delay={idx * 0.08}
                     variant={CYCLE_VARIANTS[idx % CYCLE_VARIANTS.length]}
                     spotlightColor="rgba(0,97,255,0.12)"
-                    className="rounded-3xl border border-[#101114]/10 bg-white p-6 shadow-xs flex flex-col justify-between"
+                    className={`rounded-3xl border border-[#101114]/10 bg-white p-6 shadow-xs flex flex-col justify-between ${spanClass}`}
                   >
                     <div className="flex h-full flex-col justify-between">
                       <div>
@@ -1284,7 +1459,7 @@ export function PortfolioPage({ bundle }: { bundle: PortfolioBundle }) {
 
         {/* Reverse Lime Kinetic Band */}
         {floatingCfg.kinetic_ticker_2.length > 0 ? (
-          <div className="mt-20 overflow-hidden bg-[#c6f135] py-3.5 text-[#142006]">
+          <div className="mt-12 sm:mt-14 overflow-hidden bg-[#c6f135] py-3.5 text-[#142006]">
             <div className="flex w-max animate-marquee-reverse items-center gap-8 text-sm font-black uppercase tracking-wider">
               {[0, 1].map((dup) => (
                 <div key={dup} className="flex items-center gap-8 pr-8">
@@ -1301,7 +1476,7 @@ export function PortfolioPage({ bundle }: { bundle: PortfolioBundle }) {
         ) : null}
 
         {/* ================= 3B LAYANAN ================= */}
-        <section id="layanan" className="mx-auto max-w-6xl px-5 sm:px-6 pt-24 sm:pt-28 scroll-mt-20">
+        <section id="layanan" className="mx-auto max-w-6xl px-5 sm:px-6 pt-12 sm:pt-14 lg:pt-16 scroll-mt-24">
           <SectionLabel num={sectionHeaders.layanan.num || '3B'} tag={sectionHeaders.layanan.tag || 'Layanan'} />
           <div className="mt-4 grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
             <Reveal className="lg:col-span-7" blur variant="left">
@@ -1321,14 +1496,26 @@ export function PortfolioPage({ bundle }: { bundle: PortfolioBundle }) {
           </div>
 
           {workflowCfg.services.length > 0 ? (
-            <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div
+              className={`mt-8 grid grid-cols-1 gap-4 items-stretch ${
+                workflowCfg.services.length === 1
+                  ? ''
+                  : workflowCfg.services.length === 2
+                    ? 'sm:grid-cols-2'
+                    : workflowCfg.services.length === 3
+                      ? 'sm:grid-cols-2 lg:grid-cols-3'
+                      : 'sm:grid-cols-2 lg:grid-cols-4'
+              }`}
+            >
               {workflowCfg.services.map((sv, idx) => (
                 <TiltSpotlightCard
                   key={sv.id || `sv-${idx}`}
                   delay={idx * 0.08}
                   variant={CYCLE_VARIANTS[idx % CYCLE_VARIANTS.length]}
                   spotlightColor="rgba(0,97,255,0.12)"
-                  className="rounded-3xl border border-[#101114]/10 bg-white p-6 shadow-xs"
+                  className={`rounded-3xl border border-[#101114]/10 bg-white p-6 shadow-xs ${
+                    workflowCfg.services.length === 3 && idx === 2 ? 'sm:col-span-2 lg:col-span-1' : ''
+                  }`}
                 >
                   <div className="flex h-full flex-col justify-between">
                     <div>
@@ -1354,7 +1541,7 @@ export function PortfolioPage({ bundle }: { bundle: PortfolioBundle }) {
                         {sectionHeaders.layanan_eta_prefix || 'Est.'} {sv.eta}
                       </span>
                       <a href="#kontak" className="text-xs font-extrabold text-[#0061ff] hover:underline">
-                        {workflowCfg.services_cta_label || 'Buat Brief →'}
+                        {workflowCfg.services_cta_label || 'Hubungi Aku →'}
                       </a>
                     </div>
                   </div>
@@ -1365,146 +1552,208 @@ export function PortfolioPage({ bundle }: { bundle: PortfolioBundle }) {
         </section>
 
         {/* ================= 4 PENGALAMAN & PENDIDIKAN ================= */}
-        <section id="pengalaman" className="mx-auto max-w-6xl px-5 sm:px-6 pt-24 sm:pt-28 scroll-mt-20">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* Dark Leadership Summary */}
-            <Reveal variant="left" className="lg:col-span-5 rounded-3xl bg-[#101114] p-7 text-white shadow-xl space-y-4">
-              <motion.div
-                animate={{ rotate: [0, 8, -8, 0], scale: [1, 1.06, 1] }}
-                transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
-                className="grid h-11 w-11 place-items-center rounded-2xl bg-[#c6f135] text-[#142006]"
-              >
-                <Sparkles className="h-5 w-5" />
-              </motion.div>
+        <section id="pengalaman" className="mx-auto max-w-6xl px-5 sm:px-6 pt-12 sm:pt-14 lg:pt-16 scroll-mt-24">
+          {/* Full-width Header (no dead left column) */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <SectionLabel
+              num={sectionHeaders.pengalaman.num || '4'}
+              tag={sectionHeaders.pengalaman.tag || 'Pengalaman & Pendidikan'}
+            />
+            <a
+              href="/pengalaman"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo('/pengalaman');
+              }}
+              className="group inline-flex items-center gap-1.5 rounded-full border border-[#101114]/12 bg-white px-3.5 py-1.5 text-xs font-extrabold text-[#0061ff] shadow-xs hover:border-[#0061ff]/40 hover:bg-[#0061ff]/5 transition"
+            >
+              <span>Lihat semua</span>
+              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+            </a>
+          </div>
+          <div className="mt-4 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-end">
+            <Reveal className="lg:col-span-7" blur variant="left">
+              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.08]">
+                {sectionHeaders.pengalaman.heading_prefix}{' '}
+                {sectionHeaders.pengalaman.heading_highlight ? (
+                  <span className="text-[#0061ff]">{sectionHeaders.pengalaman.heading_highlight}</span>
+                ) : null}
+              </h2>
+            </Reveal>
+            {sectionHeaders.pengalaman.description ? (
+              <Reveal className="lg:col-span-5" delay={0.08} variant="right">
+                <p className="text-sm sm:text-base text-[#101114]/65 leading-relaxed">
+                  {sectionHeaders.pengalaman.description}
+                </p>
+              </Reveal>
+            ) : null}
+          </div>
+
+          {/* Full-width Compact Dark Leadership Summary Strip */}
+          <Reveal
+            variant="up"
+            className="mt-6 rounded-3xl bg-[#101114] p-5 sm:p-6 text-white shadow-lg"
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-stretch">
               {aboutCfg.leadership_summary_items.map((item, idx) => (
                 <motion.div
                   key={`${item.k}-${idx}`}
-                  whileHover={{ x: 6, borderColor: 'rgba(198,241,53,0.45)' }}
-                  className="rounded-2xl border border-white/10 bg-white/6 p-4 transition-colors"
+                  whileHover={{ y: -2, borderColor: 'rgba(198,241,53,0.45)' }}
+                  className="rounded-2xl border border-white/10 bg-white/6 p-4 flex flex-col justify-between transition-colors"
                 >
                   <small className="block text-[10px] font-extrabold tracking-widest text-white/50">
                     {item.k}
                   </small>
-                  <b className="mt-1 block text-sm font-bold">
+                  <b className="mt-1.5 block text-sm font-bold leading-snug">
                     {item.v.replace('{university}', bundle.profile.university)}
                   </b>
                 </motion.div>
               ))}
-              <div className="rounded-2xl border border-white/10 bg-white/6 p-4">
-                <small className="block text-[10px] font-extrabold tracking-widest text-white/50">
-                  {aboutCfg.leadership_team_label}
-                </small>
-                <div className="mt-2 flex items-center gap-2">
-                  {aboutCfg.leadership_team_badges.map((av, idx) => (
-                    <motion.span
-                      key={`${av.t}-${idx}`}
-                      whileHover={{ y: -4, scale: 1.15 }}
-                      className="grid h-7 w-7 place-items-center rounded-full text-[10px] font-black text-[#101114]"
-                      style={{ background: av.bg }}
-                    >
-                      {av.t}
-                    </motion.span>
-                  ))}
-                  <span className="text-xs text-white/65 ml-1">
+              <div className="rounded-2xl border border-white/10 bg-white/6 p-4 flex flex-col justify-between">
+                <div className="flex items-center justify-between gap-2">
+                  <small className="block text-[10px] font-extrabold tracking-widest text-white/50">
+                    {aboutCfg.leadership_team_label}
+                  </small>
+                  <span className="grid h-6 w-6 place-items-center rounded-lg bg-[#c6f135] text-[#142006]">
+                    <Sparkles className="h-3.5 w-3.5" />
+                  </span>
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <div className="flex items-center -space-x-1.5">
+                    {aboutCfg.leadership_team_badges.map((av, idx) => (
+                      <motion.span
+                        key={`${av.t}-${idx}`}
+                        whileHover={{ y: -3, scale: 1.12 }}
+                        className="grid h-7 w-7 place-items-center rounded-full border-2 border-[#101114] text-[10px] font-black text-[#101114]"
+                        style={{ background: av.bg }}
+                      >
+                        {av.t}
+                      </motion.span>
+                    ))}
+                  </div>
+                  <span className="text-xs text-white/70">
                     {aboutCfg.leadership_team_caption}
                   </span>
                 </div>
               </div>
-            </Reveal>
+            </div>
+          </Reveal>
 
-            <div className="lg:col-span-7 space-y-6">
-              <SectionLabel num={sectionHeaders.pengalaman.num || '4'} tag={sectionHeaders.pengalaman.tag || 'Pengalaman & Pendidikan'} />
-              <Reveal blur variant="right">
-                <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-[1.1]">
-                  {sectionHeaders.pengalaman.heading_prefix}{' '}
-                  {sectionHeaders.pengalaman.heading_highlight ? (
-                    <span className="text-[#0061ff]">{sectionHeaders.pengalaman.heading_highlight}</span>
-                  ) : null}
-                </h2>
-              </Reveal>
-
-              {/* Dynamic Experiences */}
-              {sortedExperiences.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-[#101114]/15 bg-white p-6 text-center text-xs sm:text-sm text-[#101114]/55">
-                  {sectionHeaders.pengalaman_empty_text || 'Belum ada data pengalaman yang ditampilkan.'}
-                </div>
-              ) : (
-                <div className="space-y-3.5">
-                  {sortedExperiences.map((ex, idx) => (
+          {/* Balanced 2-Column Experiences Grid */}
+          <div className="mt-5">
+            {sortedExperiences.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-[#101114]/15 bg-white p-6 text-center text-xs sm:text-sm text-[#101114]/55">
+                {sectionHeaders.pengalaman_empty_text || 'Belum ada data pengalaman yang ditampilkan.'}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+                {sortedExperiences.map((ex, idx) => {
+                  const isOddLast =
+                    sortedExperiences.length % 2 === 1 && idx === sortedExperiences.length - 1;
+                  return (
                     <Reveal
                       key={ex.id}
-                      delay={idx * 0.08}
-                      variant="right"
-                      className="rounded-2xl border border-[#101114]/10 bg-white p-5 shadow-xs hover:border-[#0061ff]/35 hover:translate-x-1 transition-all"
+                      delay={idx * 0.05}
+                      variant="up"
+                      className={`flex h-full flex-col rounded-2xl border border-[#101114]/10 bg-white p-5 shadow-xs hover:border-[#0061ff]/35 transition-colors ${
+                        isOddLast ? 'md:col-span-2' : ''
+                      }`}
                     >
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div>
-                          <h3 className="text-base font-extrabold flex items-center gap-2">
-                            <Briefcase className="h-4 w-4 text-[#0061ff]" />
-                            {ex.role}
+                      <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-base font-extrabold flex items-start gap-2 leading-snug">
+                            <Briefcase className="h-4 w-4 text-[#0061ff] shrink-0 mt-0.5" />
+                            <span>{ex.role}</span>
                           </h3>
                           <p className="text-xs font-semibold text-[#101114]/65 mt-0.5">
-                            {ex.organization} · {ex.location}
+                            {ex.organization}
+                            {ex.location ? ` · ${ex.location}` : ''}
                           </p>
                         </div>
-                        <span className="rounded-full bg-[#f3f3f5] px-3 py-1 text-[11px] font-extrabold text-[#101114]/75">
+                        <span className="self-start rounded-full bg-[#f3f3f5] px-3 py-1 text-[11px] font-extrabold text-[#101114]/75 shrink-0 whitespace-nowrap">
                           {ex.period}
                         </span>
                       </div>
                       {ex.bullets.length > 0 ? (
-                        <ul className="mt-3 space-y-1.5 text-xs sm:text-sm text-[#101114]/70 leading-relaxed list-disc pl-5">
+                        <ul className="mt-3 space-y-1.5 text-xs sm:text-sm text-[#101114]/70 leading-relaxed list-disc pl-5 flex-1">
                           {ex.bullets.map((b, i) => (
                             <li key={i}>{b}</li>
                           ))}
                         </ul>
                       ) : null}
                     </Reveal>
-                  ))}
-                </div>
-              )}
-
-              {/* Dynamic Education */}
-              {sortedEducation.length > 0 ? (
-                <div className="space-y-3 pt-2">
-                  {sortedEducation.map((ed, idx) => (
-                    <Reveal
-                      key={ed.id}
-                      delay={idx * 0.06}
-                      variant="pop"
-                      className="rounded-2xl border border-[#0061ff]/20 bg-[#0061ff]/5 p-5"
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div>
-                          <h3 className="text-base font-extrabold flex items-center gap-2 text-[#101114]">
-                            <BookOpen className="h-4 w-4 text-[#0061ff]" />
-                            {ed.institution}
-                          </h3>
-                          <p className="text-xs font-semibold text-[#101114]/70 mt-0.5">
-                            {ed.degree} · {ed.location}
-                          </p>
-                        </div>
-                        <span className="rounded-full bg-white px-3 py-1 text-[11px] font-extrabold text-[#0061ff]">
-                          {ed.period}
-                        </span>
-                      </div>
-                      {ed.details.length > 0 ? (
-                        <ul className="mt-3 space-y-1 text-xs text-[#101114]/70 leading-relaxed list-disc pl-5">
-                          {ed.details.map((d, i) => (
-                            <li key={i}>{d}</li>
-                          ))}
-                        </ul>
-                      ) : null}
-                    </Reveal>
-                  ))}
-                </div>
-              ) : null}
-            </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
+
+          {/* Full-width Education Row directly underneath */}
+          {sortedEducation.length > 0 ? (
+            <div
+              className={`mt-4 grid grid-cols-1 gap-4 items-stretch ${
+                sortedEducation.length > 1 ? 'md:grid-cols-2' : ''
+              }`}
+            >
+              {sortedEducation.map((ed, idx) => {
+                const isOddLast =
+                  sortedEducation.length > 1 &&
+                  sortedEducation.length % 2 === 1 &&
+                  idx === sortedEducation.length - 1;
+                return (
+                  <Reveal
+                    key={ed.id}
+                    delay={idx * 0.06}
+                    variant="pop"
+                    className={`flex h-full flex-col rounded-2xl border border-[#0061ff]/20 bg-[#0061ff]/5 p-5 ${
+                      isOddLast ? 'md:col-span-2' : ''
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <h3 className="text-base font-extrabold flex items-center gap-2 text-[#101114]">
+                          <BookOpen className="h-4 w-4 text-[#0061ff] shrink-0" />
+                          <span>{ed.institution}</span>
+                        </h3>
+                        <p className="text-xs font-semibold text-[#101114]/70 mt-0.5">
+                          {ed.degree}
+                          {ed.location ? ` · ${ed.location}` : ''}
+                        </p>
+                      </div>
+                      <span className="rounded-full bg-white px-3 py-1 text-[11px] font-extrabold text-[#0061ff] shrink-0">
+                        {ed.period}
+                      </span>
+                    </div>
+                    {ed.details.length > 0 ? (
+                      <ul className="mt-3 space-y-1.5 text-xs sm:text-sm text-[#101114]/70 leading-relaxed list-disc pl-5 flex-1">
+                        {ed.details.map((d, i) => (
+                          <li key={i}>{d}</li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </Reveal>
+                );
+              })}
+            </div>
+          ) : null}
         </section>
 
         {/* ================= 5 PENCAPAIAN ================= */}
-        <section id="pencapaian" className="mx-auto max-w-6xl px-5 sm:px-6 pt-24 sm:pt-28 scroll-mt-20">
-          <SectionLabel num={sectionHeaders.pencapaian.num || '5'} tag={sectionHeaders.pencapaian.tag || 'Pencapaian & Sertifikasi'} />
+        <section id="pencapaian" className="mx-auto max-w-6xl px-5 sm:px-6 pt-12 sm:pt-14 lg:pt-16 scroll-mt-24">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <SectionLabel num={sectionHeaders.pencapaian.num || '5'} tag={sectionHeaders.pencapaian.tag || 'Pencapaian & Sertifikasi'} />
+            <a
+              href="/sertifikasi"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo('/sertifikasi');
+              }}
+              className="group inline-flex items-center gap-1.5 rounded-full border border-[#101114]/12 bg-white px-3.5 py-1.5 text-xs font-extrabold text-[#0061ff] shadow-xs hover:border-[#0061ff]/40 hover:bg-[#0061ff]/5 transition"
+            >
+              <span>Lihat semua</span>
+              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+            </a>
+          </div>
           <div className="mt-4 grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
             <Reveal className="lg:col-span-7" blur variant="left">
               <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.08]">
@@ -1522,189 +1771,254 @@ export function PortfolioPage({ bundle }: { bundle: PortfolioBundle }) {
           </div>
 
           {publishedAchievements.length === 0 ? (
-            <div className="mt-8 rounded-3xl border border-dashed border-[#101114]/15 bg-white p-10 text-center text-sm font-semibold text-[#101114]/55">
+            <div className="mt-6 rounded-3xl border border-dashed border-[#101114]/15 bg-white p-10 text-center text-sm font-semibold text-[#101114]/55">
               {sectionHeaders.pencapaian_empty_text || 'Belum ada pencapaian yang dipublikasikan.'}
             </div>
           ) : (
-            <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
-              {publishedAchievements.map((ac, idx) => {
-                const badge = inferAchievementBadge(ac.title);
-                const color =
-                  badge === 'Sertifikasi Nasional'
-                    ? '#0061ff'
-                    : badge === 'Penghargaan Kompetisi'
-                      ? '#ff6a00'
-                      : '#0bb5a0';
-                const srcUrl = safeUrl(ac.source_url);
-                return (
-                  <TiltSpotlightCard
-                    key={ac.id}
-                    delay={idx * 0.08}
-                    variant={CYCLE_VARIANTS[idx % CYCLE_VARIANTS.length]}
-                    spotlightColor="rgba(0,97,255,0.12)"
-                    className="group rounded-3xl border border-[#101114]/10 bg-white p-6 shadow-xs"
-                  >
-                    <div className="flex gap-4">
-                      <motion.div
-                        whileHover={{ rotate: 12, scale: 1.12 }}
-                        className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-white"
-                        style={{ background: color }}
+            <Reveal className="mt-6" variant="up">
+              <HorizontalCarousel
+                itemCount={publishedAchievements.length}
+                label="Pencapaian & Sertifikasi"
+              >
+                {publishedAchievements.map((ac) => {
+                  const badge = inferAchievementBadge(ac.title);
+                  const color =
+                    badge === 'Sertifikasi Nasional'
+                      ? '#0061ff'
+                      : badge === 'Penghargaan Kompetisi'
+                        ? '#ff6a00'
+                        : '#0bb5a0';
+                  const srcUrl = safeUrl(ac.source_url);
+                  return (
+                    <div key={ac.id} className={CAROUSEL_SLIDE_CLASS}>
+                      <TiltSpotlightCard
+                        immediate
+                        spotlightColor="rgba(0,97,255,0.12)"
+                        className="group w-full h-full rounded-3xl border border-[#101114]/10 bg-white p-5 sm:p-6 shadow-xs"
                       >
-                        {badge === 'Penghargaan Kompetisi' ? (
-                          <Trophy className="h-5 w-5" />
-                        ) : (
-                          <Award className="h-5 w-5" />
-                        )}
-                      </motion.div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="rounded-full bg-[#f3f3f5] px-2.5 py-0.5 text-[10px] font-extrabold text-[#101114]/75">
-                            {badge}
-                          </span>
-                          <span className="text-xs font-bold text-[#101114]/45">{ac.year}</span>
+                        <div className="flex h-full flex-col gap-3.5">
+                          <div className="flex items-start justify-between gap-3">
+                            <motion.div
+                              whileHover={{ rotate: 12, scale: 1.12 }}
+                              className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-white"
+                              style={{ background: color }}
+                            >
+                              {badge === 'Penghargaan Kompetisi' ? (
+                                <Trophy className="h-5 w-5" />
+                              ) : (
+                                <Award className="h-5 w-5" />
+                              )}
+                            </motion.div>
+                            <div className="flex flex-col items-end gap-1">
+                              <span className="rounded-full bg-[#f3f3f5] px-2.5 py-0.5 text-[10px] font-extrabold text-[#101114]/75">
+                                {badge}
+                              </span>
+                              <span className="text-xs font-bold text-[#101114]/45">{ac.year}</span>
+                            </div>
+                          </div>
+                          <div className="flex flex-1 flex-col min-w-0">
+                            <h3 className="text-base font-extrabold leading-snug">{ac.title}</h3>
+                            <div className="text-xs font-semibold text-[#101114]/60 mt-1">{ac.issuer}</div>
+                            <p className="mt-2 text-xs text-[#101114]/65 leading-relaxed line-clamp-3 flex-1">
+                              {ac.description}
+                            </p>
+                            {srcUrl ? (
+                              <a
+                                href={srcUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="mt-3 pt-2.5 border-t border-[#101114]/8 inline-flex items-center gap-1 text-xs font-bold text-[#0061ff] hover:underline"
+                              >
+                                {sectionHeaders.pencapaian_source_label || 'Lihat bukti / sumber'}
+                                <ExternalLink className="h-3 w-3" />
+                              </a>
+                            ) : null}
+                          </div>
                         </div>
-                        <h3 className="mt-2 text-base font-extrabold">{ac.title}</h3>
-                        <div className="text-xs font-semibold text-[#101114]/60 mt-0.5">{ac.issuer}</div>
-                        <p className="mt-2 text-xs text-[#101114]/65 leading-relaxed">{ac.description}</p>
-                        {srcUrl ? (
-                          <a
-                            href={srcUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="mt-2.5 inline-flex items-center gap-1 text-xs font-bold text-[#0061ff] hover:underline"
-                          >
-                            {sectionHeaders.pencapaian_source_label || 'Lihat bukti / sumber'}
-                            <ExternalLink className="h-3 w-3" />
-                          </a>
-                        ) : null}
-                      </div>
+                      </TiltSpotlightCard>
                     </div>
-                  </TiltSpotlightCard>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </HorizontalCarousel>
+            </Reveal>
           )}
         </section>
 
         {/* ================= 6 TENTANG ================= */}
-        <section id="tentang" className="mx-auto max-w-6xl px-5 sm:px-6 pt-24 sm:pt-28 scroll-mt-20">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <Reveal variant="left" className="lg:col-span-5 rounded-3xl border border-[#101114]/10 bg-white p-6 shadow-xs">
-              <div className="flex items-center gap-4 pb-5 border-b border-[#101114]/8">
-                <motion.div
-                  whileHover={{ scale: 1.08, rotate: -4 }}
-                  className="h-16 w-16 shrink-0 overflow-hidden rounded-full bg-[#101114] text-white flex items-center justify-center text-2xl font-extrabold"
-                >
-                  {photoUrl ? (
-                    <img
-                      src={photoUrl}
-                      alt={bundle.profile.full_name}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <span>
-                      {initial}
-                      <span className="text-[#c6f135]">.</span>
+        <section id="tentang" className="mx-auto max-w-6xl px-5 sm:px-6 pt-12 sm:pt-14 lg:pt-16 scroll-mt-24">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            {/* Left Column: Avatar + Facts + Status/Quick Links (balanced height) */}
+            <Reveal
+              variant="left"
+              className="lg:col-span-5 flex h-full flex-col justify-between gap-5 rounded-3xl border border-[#101114]/10 bg-white p-6 shadow-xs"
+            >
+              <div>
+                <div className="flex items-center gap-4 pb-5 border-b border-[#101114]/8">
+                  <motion.div
+                    whileHover={{ scale: 1.06, rotate: -3 }}
+                    className="h-16 w-16 shrink-0 overflow-hidden rounded-full bg-[#101114] text-white flex items-center justify-center text-2xl font-extrabold"
+                  >
+                    {photoUrl ? (
+                      <img
+                        src={photoUrl}
+                        alt={bundle.profile.full_name}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <span>
+                        {initial}
+                        <span className="text-[#c6f135]">.</span>
+                      </span>
+                    )}
+                  </motion.div>
+                  <div className="min-w-0">
+                    <b className="block text-base font-extrabold truncate">{bundle.profile.full_name}</b>
+                    <span className="block text-xs text-[#101114]/60 line-clamp-2">
+                      {bundle.profile.headline}
                     </span>
-                  )}
-                </motion.div>
-                <div className="min-w-0">
-                  <b className="block text-base font-extrabold truncate">{bundle.profile.full_name}</b>
-                  <span className="block text-xs text-[#101114]/60 line-clamp-2">
-                    {bundle.profile.headline}
-                  </span>
+                  </div>
+                </div>
+
+                <div className="mt-4 divide-y divide-[#101114]/6 text-xs">
+                  {[
+                    [aboutCfg.profile_field_labels.nickname, bundle.profile.nickname],
+                    [aboutCfg.profile_field_labels.nim, bundle.profile.nim],
+                    [aboutCfg.profile_field_labels.major, bundle.profile.major],
+                    [aboutCfg.profile_field_labels.class_semester, bundle.profile.class_semester],
+                    [aboutCfg.profile_field_labels.university, bundle.profile.university],
+                    [aboutCfg.profile_field_labels.location, bundle.profile.location],
+                  ].map(([k, v], i) => (
+                    <motion.div
+                      key={k}
+                      initial={{ opacity: 0, x: -10 }}
+                      whileInView={{ opacity: 1, x: 0 }}
+                      viewport={VIEWPORT_ONCE}
+                      transition={{ duration: 0.35, delay: i * 0.04 }}
+                      className="flex items-center justify-between gap-3 py-2.5"
+                    >
+                      <span className="text-[#101114]/55">{k}</span>
+                      <b className="text-right font-bold text-[#101114]">{v}</b>
+                    </motion.div>
+                  ))}
                 </div>
               </div>
 
-              <div className="mt-4 divide-y divide-[#101114]/6 text-xs">
-                {[
-                  [aboutCfg.profile_field_labels.nickname, bundle.profile.nickname],
-                  [aboutCfg.profile_field_labels.nim, bundle.profile.nim],
-                  [aboutCfg.profile_field_labels.major, bundle.profile.major],
-                  [aboutCfg.profile_field_labels.class_semester, bundle.profile.class_semester],
-                  [aboutCfg.profile_field_labels.university, bundle.profile.university],
-                  [aboutCfg.profile_field_labels.location, bundle.profile.location],
-                ].map(([k, v], i) => (
-                  <motion.div
-                    key={k}
-                    initial={{ opacity: 0, x: -12 }}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    viewport={VIEWPORT_ONCE}
-                    transition={{ duration: 0.35, delay: i * 0.05 }}
-                    className="flex items-center justify-between gap-3 py-2.5"
-                  >
-                    <span className="text-[#101114]/55">{k}</span>
-                    <b className="text-right font-bold text-[#101114]">{v}</b>
-                  </motion.div>
-                ))}
-              </div>
               {safeUrl(aboutCfg.photo_url) ? (
-                <div className="mt-5 overflow-hidden rounded-2xl border border-[#101114]/8 aspect-[16/10]">
+                <div className="mt-auto overflow-hidden rounded-2xl border border-[#101114]/8 aspect-[16/10]">
                   <img
                     src={safeUrl(aboutCfg.photo_url)}
                     alt={`Foto pendukung ${bundle.profile.full_name}`}
                     className="h-full w-full object-cover"
                   />
                 </div>
-              ) : null}
+              ) : (
+                <div className="flex flex-1 flex-col justify-between gap-4 pt-4 border-t border-[#101114]/8">
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {[
+                      { route: '/proyek' as const, label: 'Proyek', value: portfolioStats.projects },
+                      { route: '/sertifikasi' as const, label: 'Sertifikasi', value: portfolioStats.achievements },
+                      { route: '/pengalaman' as const, label: 'Pengalaman', value: portfolioStats.experiences },
+                      { route: '/tools' as const, label: 'Tools', value: portfolioStats.tools },
+                    ].map((stat) => (
+                      <a
+                        key={stat.route}
+                        href={stat.route}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          navigateTo(stat.route);
+                        }}
+                        className="group rounded-2xl border border-[#101114]/8 bg-[#fbfbfc] p-3.5 transition-colors hover:border-[#0061ff]/40 hover:bg-[#0061ff]/[0.03]"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-2xl font-black tracking-tight text-[#101114] tabular-nums group-hover:text-[#0061ff] transition-colors">
+                            {stat.value}
+                          </span>
+                          <ArrowRight className="h-3.5 w-3.5 text-[#101114]/35 transition-transform group-hover:translate-x-0.5 group-hover:text-[#0061ff]" />
+                        </div>
+                        <span className="mt-0.5 block text-[11px] font-bold text-[#101114]/60">
+                          {stat.label}
+                        </span>
+                      </a>
+                    ))}
+                  </div>
+
+                  <div className="mt-auto space-y-2.5 pt-2">
+                    <div className="inline-flex items-center gap-2 rounded-full bg-[#e8f8ef] px-3 py-1.5 text-[11px] font-extrabold text-[#0b6e37]">
+                      <span className="status-dot-pulse h-2 w-2 rounded-full bg-[#0fbf5f]" />
+                      <span>Terbuka untuk proyek, kolaborasi &amp; magang</span>
+                    </div>
+                  </div>
+                </div>
+              )}
             </Reveal>
 
-            <div className="lg:col-span-7 space-y-5">
-              <SectionLabel num={aboutCfg.header.num || '6'} tag={aboutCfg.header.tag || 'Tentang Saya'} />
-              <Reveal blur variant="right">
-                <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-[1.1]">
-                  {aboutCfg.header.heading_prefix}{' '}
-                  {aboutCfg.header.heading_highlight ? (
-                    <span className="text-[#0061ff]">{aboutCfg.header.heading_highlight}</span>
-                  ) : null}
-                </h2>
-              </Reveal>
-              <Reveal delay={0.08} variant="up" className="space-y-3">
-                <p className="text-sm sm:text-base text-[#101114]/70 leading-relaxed">
-                  {bundle.profile.summary}
-                </p>
-                {(aboutCfg.extra_paragraphs || []).map((para, pIdx) =>
-                  para.trim() ? (
-                    <p key={`extra-p-${pIdx}`} className="text-sm sm:text-base text-[#101114]/70 leading-relaxed">
-                      {para}
-                    </p>
-                  ) : null
-                )}
-              </Reveal>
-              <Reveal delay={0.14} variant="pop" className="flex flex-wrap gap-3 pt-1">
-                <MagneticWrap>
-                  <motion.button
-                    type="button"
-                    whileTap={{ scale: 0.94 }}
-                    onClick={() => setCvModalOpen(true)}
-                    className="inline-flex items-center gap-2 rounded-full bg-[#0061ff] px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:brightness-110 transition cursor-pointer"
-                  >
-                    <Download className="h-4 w-4" />
-                    {aboutCfg.cv_button_label || 'Preview & Unduh CV Formal'}
-                  </motion.button>
-                </MagneticWrap>
-                <MagneticWrap>
-                  <motion.button
-                    type="button"
-                    whileTap={{ scale: 0.94 }}
-                    onClick={handleCopyProfile}
-                    className="inline-flex items-center gap-2 rounded-full bg-[#101114] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#23252c] transition cursor-pointer"
-                  >
-                    <Copy className="h-4 w-4" />
-                    {aboutCfg.copy_profile_label || 'Salin Profil Singkat'}
-                  </motion.button>
-                </MagneticWrap>
-              </Reveal>
+            {/* Right Column: Narrative + CTA + Setup Strip (matching full height card) */}
+            <div className="lg:col-span-7 flex h-full flex-col justify-between gap-5 rounded-3xl border border-[#101114]/10 bg-white p-6 sm:p-7 shadow-xs">
+              <div className="space-y-4">
+                <SectionLabel num={aboutCfg.header.num || '6'} tag={aboutCfg.header.tag || 'Tentang Aku'} />
+                <Reveal blur variant="right">
+                  <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-[1.1]">
+                    {aboutCfg.header.heading_prefix}{' '}
+                    {aboutCfg.header.heading_highlight ? (
+                      <span className="text-[#0061ff]">{aboutCfg.header.heading_highlight}</span>
+                    ) : null}
+                  </h2>
+                </Reveal>
+                <Reveal delay={0.06} variant="up" className="space-y-3">
+                  <p className="text-sm sm:text-base text-[#101114]/70 leading-relaxed">
+                    {bundle.profile.summary}
+                  </p>
+                  {(aboutCfg.extra_paragraphs || []).map((para, pIdx) =>
+                    para.trim() ? (
+                      <p key={`extra-p-${pIdx}`} className="text-sm sm:text-base text-[#101114]/70 leading-relaxed">
+                        {para}
+                      </p>
+                    ) : null
+                  )}
+                </Reveal>
+                <Reveal delay={0.1} variant="pop" className="flex flex-wrap gap-3 pt-1">
+                  <MagneticWrap>
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.94 }}
+                      onClick={() => setCvModalOpen(true)}
+                      className="inline-flex items-center gap-2 rounded-full bg-[#0061ff] px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:brightness-110 transition cursor-pointer"
+                    >
+                      <Download className="h-4 w-4" />
+                      {aboutCfg.cv_button_label || 'Preview & Unduh CV Formal'}
+                    </motion.button>
+                  </MagneticWrap>
+                  <MagneticWrap>
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.94 }}
+                      onClick={handleCopyProfile}
+                      className="inline-flex items-center gap-2 rounded-full bg-[#101114] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#23252c] transition cursor-pointer"
+                    >
+                      <Copy className="h-4 w-4" />
+                      {aboutCfg.copy_profile_label || 'Salin Profil Singkat'}
+                    </motion.button>
+                  </MagneticWrap>
+                </Reveal>
+              </div>
 
-              {/* Setup Strip */}
+              {/* Setup Strip pinned cleanly to bottom */}
               {aboutCfg.setup_strip.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4">
+                <div
+                  className={`mt-auto pt-4 border-t border-[#101114]/8 grid grid-cols-1 gap-3 ${
+                    aboutCfg.setup_strip.length === 1
+                      ? ''
+                      : aboutCfg.setup_strip.length === 2 || aboutCfg.setup_strip.length === 4
+                        ? 'sm:grid-cols-2'
+                        : 'sm:grid-cols-3'
+                  }`}
+                >
                   {aboutCfg.setup_strip.map((st, i) => (
                     <Reveal
                       key={`${st.title}-${i}`}
-                      delay={0.1 + i * 0.08}
+                      delay={0.08 + i * 0.06}
                       variant={CYCLE_VARIANTS[i % CYCLE_VARIANTS.length]}
-                      className="rounded-2xl border border-[#101114]/8 bg-white p-4 hover:border-[#0061ff]/35 transition-colors"
+                      className="rounded-2xl border border-[#101114]/8 bg-[#fbfbfc] p-4 hover:border-[#0061ff]/35 transition-colors"
                     >
                       <small className="text-[10px] font-extrabold uppercase tracking-wider text-[#0061ff]">
                         {st.kicker}
@@ -1722,16 +2036,24 @@ export function PortfolioPage({ bundle }: { bundle: PortfolioBundle }) {
             </div>
           </div>
 
-          {/* Principles with 3D Tilt */}
+          {/* Principles with 3D Tilt (orphan-safe grid) */}
           {aboutCfg.principles.length > 0 ? (
-            <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div
+              className={`mt-6 grid grid-cols-1 gap-4 items-stretch ${
+                aboutCfg.principles.length === 1
+                  ? ''
+                  : aboutCfg.principles.length === 2 || aboutCfg.principles.length === 4
+                    ? 'md:grid-cols-2'
+                    : 'md:grid-cols-3'
+              }`}
+            >
               {aboutCfg.principles.map((pr, idx) => (
                 <TiltSpotlightCard
                   key={`${pr.title}-${idx}`}
-                  delay={idx * 0.09}
+                  delay={idx * 0.08}
                   variant={CYCLE_VARIANTS[idx % CYCLE_VARIANTS.length]}
                   spotlightColor="rgba(0,97,255,0.12)"
-                  className="rounded-3xl border border-[#101114]/10 bg-white p-6 shadow-xs"
+                  className="rounded-3xl border border-[#101114]/10 bg-white p-6 shadow-xs h-full"
                 >
                   <div className="flex h-full flex-col justify-between">
                     <div>
@@ -1742,7 +2064,7 @@ export function PortfolioPage({ bundle }: { bundle: PortfolioBundle }) {
                     </div>
                     <div className="mt-5 flex items-center gap-3">
                       <span
-                        className="grid h-8 w-8 place-items-center rounded-xl text-white"
+                        className="grid h-8 w-8 shrink-0 place-items-center rounded-xl text-white"
                         style={{ background: pr.color }}
                       >
                         <Users className="h-4 w-4" />
@@ -1759,21 +2081,23 @@ export function PortfolioPage({ bundle }: { bundle: PortfolioBundle }) {
           ) : null}
         </section>
 
-        {/* ================= 7 FAQ ================= */}
-        <section id="faq" className="mx-auto max-w-4xl px-5 sm:px-6 pt-24 sm:pt-28 scroll-mt-20">
-          <div className="text-center">
-            <SectionLabel num={faqCfg.header.num || '7'} tag={faqCfg.header.tag || 'FAQ'} center />
-            <Reveal blur variant="pop">
-              <h2 className="mt-4 text-3xl sm:text-4xl font-extrabold tracking-tight">
-                {faqCfg.header.heading_prefix}{' '}
-                {faqCfg.header.heading_highlight ? (
-                  <span className="text-[#0061ff]">{faqCfg.header.heading_highlight}</span>
-                ) : null}
-              </h2>
-            </Reveal>
+        {/* ================= 7 FAQ (Full-width container + 2-col grid) ================= */}
+        <section id="faq" className="mx-auto max-w-6xl px-5 sm:px-6 pt-12 sm:pt-14 lg:pt-16 scroll-mt-24">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-end">
+            <div className="lg:col-span-7">
+              <SectionLabel num={faqCfg.header.num || '7'} tag={faqCfg.header.tag || 'FAQ'} />
+              <Reveal blur variant="left">
+                <h2 className="mt-3 text-3xl sm:text-4xl font-extrabold tracking-tight">
+                  {faqCfg.header.heading_prefix}{' '}
+                  {faqCfg.header.heading_highlight ? (
+                    <span className="text-[#0061ff]">{faqCfg.header.heading_highlight}</span>
+                  ) : null}
+                </h2>
+              </Reveal>
+            </div>
             {faqCfg.header.description ? (
-              <Reveal delay={0.08}>
-                <p className="mt-2 text-sm text-[#101114]/65">
+              <Reveal className="lg:col-span-5" delay={0.08} variant="right">
+                <p className="text-sm sm:text-base text-[#101114]/65 leading-relaxed">
                   {faqCfg.header.description}
                 </p>
               </Reveal>
@@ -1781,21 +2105,27 @@ export function PortfolioPage({ bundle }: { bundle: PortfolioBundle }) {
           </div>
 
           {activeFaqItems.length > 0 ? (
-            <div className="mt-8 space-y-3">
+            <div className="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
               {activeFaqItems.map((item, idx) => {
                 const isOpen = openFaqIdx === idx;
+                const isOddLast =
+                  activeFaqItems.length > 1 &&
+                  activeFaqItems.length % 2 === 1 &&
+                  idx === activeFaqItems.length - 1;
                 return (
                   <Reveal
                     key={`${item.q}-${idx}`}
-                    delay={idx * 0.05}
-                    variant={idx % 2 === 0 ? 'left' : 'right'}
-                    className="rounded-2xl border border-[#101114]/10 bg-white overflow-hidden"
+                    delay={idx * 0.04}
+                    variant="up"
+                    className={`rounded-2xl border border-[#101114]/10 bg-white overflow-hidden ${
+                      isOddLast ? 'lg:col-span-2' : ''
+                    }`}
                   >
                     <button
                       type="button"
                       aria-expanded={isOpen}
                       onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
-                      className="w-full flex items-center justify-between gap-4 px-5 py-4 text-left font-bold text-sm sm:text-base cursor-pointer hover:bg-[#fbfbfc] transition"
+                      className="w-full flex items-center justify-between gap-4 px-5 py-4 text-left font-bold text-sm sm:text-[15px] cursor-pointer hover:bg-[#fbfbfc] transition"
                     >
                       <span>{item.q}</span>
                       <motion.span
@@ -1933,112 +2263,11 @@ export function PortfolioPage({ bundle }: { bundle: PortfolioBundle }) {
       </footer>
 
       {/* ================= PROJECT DETAIL MODAL ================= */}
-      <AnimatePresence>
-        {selectedProject ? (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setSelectedProject(null)}
-            className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
-          >
-            <motion.div
-              role="dialog"
-              aria-modal="true"
-              initial={{ opacity: 0, scale: 0.9, y: 26 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.92, y: 18 }}
-              transition={{ type: 'spring', stiffness: 300, damping: 24 }}
-              onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl bg-white p-6 sm:p-8 shadow-2xl"
-            >
-              <button
-                type="button"
-                aria-label="Tutup detail karya"
-                onClick={() => setSelectedProject(null)}
-                className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full bg-[#f3f3f5] text-[#101114] hover:bg-[#101114] hover:text-white transition cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-
-              <div className="pr-10">
-                <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
-                  <span className="rounded-full bg-[#0061ff]/10 px-3 py-1 text-[#0061ff]">
-                    {selectedProject.category}
-                  </span>
-                  <span className="text-[#101114]/50">{selectedProject.year}</span>
-                </div>
-                <h3 className="mt-3 text-2xl font-extrabold tracking-tight">
-                  {selectedProject.title}
-                </h3>
-              </div>
-
-              <div className="mt-4">
-                <ProjectVisualCard project={selectedProject} />
-              </div>
-
-              <p className="mt-4 text-sm text-[#101114]/75 leading-relaxed">
-                {selectedProject.summary}
-              </p>
-
-              <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-                <div className="rounded-xl bg-[#f3f3f5] p-3">
-                  <span className="block text-[10px] font-bold uppercase text-[#101114]/45">Peran</span>
-                  <b className="font-bold">{selectedProject.role}</b>
-                </div>
-                <div className="rounded-xl bg-[#f3f3f5] p-3">
-                  <span className="block text-[10px] font-bold uppercase text-[#101114]/45">Klien / Konteks</span>
-                  <b className="font-bold">{selectedProject.client}</b>
-                </div>
-                <div className="rounded-xl bg-[#f3f3f5] p-3">
-                  <span className="block text-[10px] font-bold uppercase text-[#101114]/45">Tools</span>
-                  <b className="font-bold">{selectedProject.tools}</b>
-                </div>
-              </div>
-
-              {selectedProject.highlights.length > 0 ? (
-                <ul className="mt-4 space-y-1.5 text-xs sm:text-sm text-[#101114]/75 list-disc pl-5">
-                  {selectedProject.highlights.map((h, i) => (
-                    <li key={i}>{h}</li>
-                  ))}
-                </ul>
-              ) : null}
-
-              <div className="mt-6 flex flex-wrap gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedProject(null);
-                    setCvModalOpen(true);
-                  }}
-                  className="inline-flex items-center gap-2 rounded-full bg-[#0061ff] px-4 py-2.5 text-xs font-bold text-white hover:brightness-110 cursor-pointer"
-                >
-                  <FileText className="h-4 w-4" />
-                  {footerCfg.project_modal_cv_label || 'Lihat di CV Formal'}
-                </button>
-                {safeUrl(selectedProject.demo_url) ? (
-                  <a
-                    href={safeUrl(selectedProject.demo_url)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-full bg-[#101114] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#23252c]"
-                  >
-                    <ExternalLink className="h-4 w-4" />
-                    {footerCfg.project_modal_open_label || 'Buka Karya'}
-                  </a>
-                ) : null}
-                <button
-                  type="button"
-                  onClick={() => setSelectedProject(null)}
-                  className="rounded-full border border-[#101114]/15 px-4 py-2.5 text-xs font-bold text-[#101114] hover:bg-[#f3f3f5] cursor-pointer"
-                >
-                  {footerCfg.project_modal_close_label || 'Tutup'}
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+      <ProjectDetailModal
+        project={selectedProject}
+        onClose={() => setSelectedProject(null)}
+        onOpenCv={() => setCvModalOpen(true)}
+      />
 
       {/* ================= FORMAL CV MODAL ================= */}
       <AnimatePresence>

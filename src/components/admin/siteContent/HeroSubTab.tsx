@@ -563,6 +563,8 @@ export function HeroSubTab({
                 >
                   <option value="projects_count">Otomatis: Jumlah Karya</option>
                   <option value="achievements_count">Otomatis: Jumlah Pencapaian</option>
+                  <option value="experiences_count">Otomatis: Jumlah Pengalaman</option>
+                  <option value="tools_count">Otomatis: Jumlah Tools Unik</option>
                   <option value="static">Angka Manual</option>
                 </select>
                 <input

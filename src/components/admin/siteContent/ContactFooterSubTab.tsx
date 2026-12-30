@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp, Info, MessageCircle, Plus, Sparkles } from 'lucide-react';
 import {
+  buildCasualWhatsappMessage,
+  formatFooterCopyright,
+  KEPERLUAN_OPTIONS,
   normalizeWaDigits,
-  renderWhatsappBriefMessage,
   SAMPLE_WA_PREVIEW_VALUES,
   sanitizeNavOrAnchorHref,
   sanitizeSocialHref,
   WA_TEMPLATE_PLACEHOLDERS,
-  formatFooterCopyright,
 } from '../../../lib/contactBriefHelpers';
 import { DEFAULT_EMAIL, formatWhatsappDisplay } from '../../../lib/cvSettings';
 import { renderPresetIcon, SOCIAL_ICON_OPTIONS } from '../../../lib/iconRegistry';
@@ -345,26 +346,17 @@ export function ContactFooterSubTab({
   );
   const effectiveWaDigits = normalizeWaDigits(effectiveWaDisplay);
 
-  const sampleWaPreview = useMemo(
-    () =>
-      renderWhatsappBriefMessage({
-        opening: contactDraft.wa_opening,
-        bodyTemplate: contactDraft.wa_body_template,
-        closing: contactDraft.wa_closing,
-        includeBudget: contactDraft.show_budget_section !== false,
-        values: {
-          ...SAMPLE_WA_PREVIEW_VALUES,
-          nama_pemilik: profileFullName || SAMPLE_WA_PREVIEW_VALUES.nama_pemilik,
-        },
-      }),
-    [
-      contactDraft.wa_opening,
-      contactDraft.wa_body_template,
-      contactDraft.wa_closing,
-      contactDraft.show_budget_section,
-      profileFullName,
-    ]
-  );
+  const sampleWaPreview = useMemo(() => {
+    const activeKep = (contactDraft.keperluan_items || []).find(
+      (i) => i.enabled !== false && i.label.trim()
+    );
+    return buildCasualWhatsappMessage({
+      name: SAMPLE_WA_PREVIEW_VALUES.nama || 'Raka Pratama',
+      org: 'Studio Karya',
+      keperluan: activeKep?.label || KEPERLUAN_OPTIONS[2],
+      message: 'kami lagi buka posisi magang UI/UX & multimedia buat periode semester depan',
+    });
+  }, [contactDraft.keperluan_items]);
 
   const copyrightPreview = useMemo(
     () =>
@@ -388,6 +380,9 @@ export function ContactFooterSubTab({
       ...contactDraft,
       service_options: contactDraft.service_items.filter((i) => i.enabled !== false).map((i) => i.label),
       purpose_options: contactDraft.purpose_items.filter((i) => i.enabled !== false).map((i) => i.label),
+      keperluan_options: (contactDraft.keperluan_items || [])
+        .filter((i) => i.enabled !== false && i.label.trim())
+        .map((i) => i.label),
       deliverable_options: contactDraft.deliverable_items.filter((i) => i.enabled !== false).map((i) => i.label),
       budget_options: contactDraft.budget_items.filter((i) => i.enabled !== false).map((i) => i.label),
       deadline_options: contactDraft.deadline_items.filter((i) => i.enabled !== false).map((i) => i.label),
@@ -402,9 +397,9 @@ export function ContactFooterSubTab({
       const saved = await saveSiteContent('contact_brief', payload);
       setContactDraft(saved);
       onContactSaved(saved);
-      notify('success', 'Konten Kontak & Brief WA berhasil disimpan.');
+      notify('success', 'Konten Kontak & Hubungi Aku berhasil disimpan.');
     } catch (err) {
-      notify('error', err instanceof Error ? err.message : 'Gagal menyimpan Kontak & Brief WA.');
+      notify('error', err instanceof Error ? err.message : 'Gagal menyimpan Kontak & Hubungi Aku.');
     } finally {
       setSavingContact(false);
     }
@@ -416,9 +411,9 @@ export function ContactFooterSubTab({
       const def = await resetSiteContent('contact_brief');
       setContactDraft(def);
       onContactSaved(def);
-      notify('info', 'Konten Kontak & Brief WA dikembalikan ke default.');
+      notify('info', 'Konten Kontak & Hubungi Aku dikembalikan ke default.');
     } catch (err) {
-      notify('error', err instanceof Error ? err.message : 'Gagal mereset Kontak & Brief WA.');
+      notify('error', err instanceof Error ? err.message : 'Gagal mereset Kontak & Hubungi Aku.');
     } finally {
       setResettingContact(false);
     }
@@ -482,8 +477,8 @@ export function ContactFooterSubTab({
       {/* ==================== SECTION 1: CONTACT_BRIEF ==================== */}
       <div className="space-y-5">
         <SubTabActionBar
-          title="Kontak & Pembuat Brief Proyek WA"
-          subtitle="Kelola nomor/email override, status ketersediaan, opsi brief, template pesan WhatsApp, dan daftar link sosmed."
+          title="Kontak & Form Hubungi Aku (WhatsApp)"
+          subtitle="Kelola nomor/email override, status ketersediaan, pilihan Keperluan, label form WhatsApp, dan daftar link sosmed."
           contentKey="contact_brief"
           saving={savingContact}
           resetting={resettingContact}
@@ -580,7 +575,7 @@ export function ContactFooterSubTab({
 
         {/* Direct Contact Card Labels */}
         <section className="rounded-2xl border border-[#101114]/10 bg-white p-5 shadow-xs space-y-4">
-          <h4 className="text-sm font-extrabold">Label Kartu Kontak Langsung &amp; Header Form Brief</h4>
+          <h4 className="text-sm font-extrabold">Label Kartu Kontak Langsung &amp; Header Form Hubungi Aku</h4>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <Field label="Label Kartu Email">
               <input
@@ -646,7 +641,7 @@ export function ContactFooterSubTab({
 
           <div className="border-t border-[#101114]/8 pt-4 space-y-3">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <Field label="Judul Kartu Pembuat Brief">
+              <Field label="Judul Kartu Form Hubungi Aku">
                 <input
                   type="text"
                   value={contactDraft.builder_title}
@@ -679,7 +674,7 @@ export function ContactFooterSubTab({
                 </div>
               </Field>
             </div>
-            <Field label="Subjudul Kartu Pembuat Brief">
+            <Field label="Subjudul Kartu Form Hubungi Aku">
               <textarea
                 rows={2}
                 value={contactDraft.builder_subtitle}
@@ -732,7 +727,7 @@ export function ContactFooterSubTab({
                   className={`${inputClass} py-2`}
                 />
               </Field>
-              <Field label="Tombol Salin Brief">
+              <Field label="Tombol Salin Pesan">
                 <input
                   type="text"
                   value={contactDraft.copy_brief_label}
@@ -843,9 +838,9 @@ export function ContactFooterSubTab({
         <section className="rounded-2xl border border-[#101114]/10 bg-white p-5 shadow-xs space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h4 className="text-sm font-extrabold">Daftar Opsi Form Pembuat Brief</h4>
+              <h4 className="text-sm font-extrabold">Daftar Opsi Form Hubungi Aku</h4>
               <p className="text-xs text-[#101114]/55">
-                Tambah, edit, hapus, sembunyikan, dan urutkan opsi yang tampil di form 3 langkah.
+                Tambah, edit, hapus, sembunyikan, dan urutkan pilihan <b>Keperluan</b> yang tampil di form WhatsApp.
               </p>
             </div>
             <ToggleSwitch
@@ -854,13 +849,22 @@ export function ContactFooterSubTab({
                 setContactDraft((prev) => ({ ...prev, show_budget_section: next }))
               }
               label="Tampilkan Bagian Budget"
-              hint="Sembunyikan rentang anggaran di form & pesan WA"
+              hint="Disimpan untuk kompatibilitas konfigurasi lama"
             />
           </div>
 
           <BriefOptionListEditor
-            title="Opsi Layanan / Kebutuhan"
-            hint="Pilihan multi-select pada Langkah 1."
+            title="Opsi Keperluan (Form Hubungi Aku)"
+            hint="Pilihan utama pada form WhatsApp ramah (mis. Proyek Freelance, Kolaborasi Kreatif / Lomba, Kesempatan Magang, Diskusi Umum / Kenalan)."
+            items={contactDraft.keperluan_items || []}
+            onChange={(next) => setContactDraft((prev) => ({ ...prev, keperluan_items: next }))}
+            addLabel="Tambah Keperluan"
+            placeholder="Contoh: Kesempatan Magang"
+          />
+
+          <BriefOptionListEditor
+            title="Opsi Layanan / Kebutuhan (Legacy)"
+            hint="Pilihan lama (dipertahankan untuk kompatibilitas data Supabase)."
             items={contactDraft.service_items}
             onChange={(next) => setContactDraft((prev) => ({ ...prev, service_items: next }))}
             addLabel="Tambah Layanan"

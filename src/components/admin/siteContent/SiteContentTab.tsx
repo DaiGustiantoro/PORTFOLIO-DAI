@@ -71,7 +71,7 @@ export function SiteContentTab({
     { id: 'section_headers', label: 'Judul Seksi', icon: <Heading className="h-4 w-4" /> },
     { id: 'workflow', label: 'Alur Kerja', icon: <Workflow className="h-4 w-4" /> },
     { id: 'about_faq', label: 'Tentang & FAQ', icon: <FileQuestion className="h-4 w-4" /> },
-    { id: 'contact_footer', label: 'Brief WA & Footer', icon: <MessageSquareText className="h-4 w-4" /> },
+    { id: 'contact_footer', label: 'Hubungi Aku & Footer', icon: <MessageSquareText className="h-4 w-4" /> },
   ];
 
   return (
@@ -80,7 +80,7 @@ export function SiteContentTab({
         <div>
           <h2 className="text-lg font-extrabold tracking-tight">Konten Web (CMS)</h2>
           <p className="text-xs text-[#101114]/55">
-            Kelola teks, navbar, hero, logo melayang, lab before/after, judul seksi, alur kerja, tentang, FAQ, kontak, brief WA, dan footer di tabel{' '}
+            Kelola teks, navbar, hero, logo melayang, lab before/after, judul seksi, alur kerja, tentang, FAQ, kontak, Hubungi Aku, dan footer di tabel{' '}
             <code className="font-mono">public.site_content</code>.
           </p>
         </div>

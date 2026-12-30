@@ -382,7 +382,7 @@ export function ProjectsTab({ projects, onProjectsChanged, notify }: ProjectsTab
       <div className="grid grid-cols-1 gap-3">
         {sorted.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-[#101114]/20 bg-white p-10 text-center text-sm text-[#101114]/55">
-            Belum ada data karya di Supabase. Klik <b>Isi Data Awal ke Supabase</b> di atas atau <b>Tambah Karya</b>.
+            Belum ada data karya di Supabase. Klik <b>Tambah Karya</b> untuk menambahkan proyek baru.
           </div>
         ) : (
           sorted.map((item, idx) => (

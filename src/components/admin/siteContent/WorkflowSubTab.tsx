@@ -6,7 +6,7 @@ import {
   saveSiteContent,
   type GradingLookBadge,
   type ServiceCardItem,
-  type SkillProgressBarItem,
+  type SkillCardItem,
   type WorkflowContent,
   type WorkflowStepItem,
 } from '../../../lib/siteContent';
@@ -110,14 +110,36 @@ export function WorkflowSubTab({ value, onSaved, notify }: WorkflowSubTabProps) 
     }));
   }
 
-  function updateBar(
-    field: 'creative_bars' | 'tech_bars',
-    idx: number,
-    patch: Partial<SkillProgressBarItem>
-  ) {
+  function updateSkillCard(idx: number, patch: Partial<SkillCardItem>) {
     setDraft((prev) => ({
       ...prev,
-      [field]: prev[field].map((b, i) => (i === idx ? { ...b, ...patch } : b)),
+      skill_cards: (prev.skill_cards || []).map((c, i) => (i === idx ? { ...c, ...patch } : c)),
+    }));
+  }
+
+  function addSkillCard() {
+    const id = `skill-${Date.now()}`;
+    setDraft((prev) => ({
+      ...prev,
+      skill_cards: [
+        ...(prev.skill_cards || []),
+        {
+          id,
+          title: 'Bidang Keahlian Baru',
+          badge: 'Praktisi Aktif',
+          tools_label: 'Tools',
+          tools: '',
+          evidence: '',
+          color: '#0061ff',
+        },
+      ],
+    }));
+  }
+
+  function removeSkillCard(idx: number) {
+    setDraft((prev) => ({
+      ...prev,
+      skill_cards: (prev.skill_cards || []).filter((_, i) => i !== idx),
     }));
   }
 
@@ -357,7 +379,7 @@ export function WorkflowSubTab({ value, onSaved, notify }: WorkflowSubTabProps) 
               Pengaturan Kartu Bento Keahlian &amp; Layanan 3B
             </h4>
             <p className="text-xs text-[#101114]/55">
-              Edit badge LOOK 01/02/03, bar persentase keahlian, teks kartu Bento, dan kartu Layanan 3B.
+              Edit badge LOOK 01/02/03, kartu keahlian (Level, Tools/Fokus &amp; Bukti Karya), dan kartu Layanan 3B.
             </p>
           </div>
           {showAdvancedBento ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
@@ -398,46 +420,131 @@ export function WorkflowSubTab({ value, onSaved, notify }: WorkflowSubTabProps) 
               </div>
             </div>
 
-            {/* Skill Progress Bars */}
-            {(['creative_bars', 'tech_bars'] as const).map((barKey) => (
-              <div key={barKey} className="space-y-2.5 border-t border-[#101114]/8 pt-4">
-                <span className="block text-xs font-bold uppercase tracking-wider text-[#101114]/60">
-                  {barKey === 'creative_bars' ? 'Bar Keahlian Kreatif' : 'Bar Keahlian Teknis'}
-                </span>
-                <div className="space-y-2">
-                  {draft[barKey].map((bar, idx) => (
-                    <div key={`${barKey}-${idx}`} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-                      <input
-                        type="text"
-                        value={bar.label}
-                        onChange={(e) => updateBar(barKey, idx, { label: e.target.value })}
-                        className={`${inputClass} sm:col-span-7 py-1.5 text-xs`}
-                      />
-                      <input
-                        type="number"
-                        min={0}
-                        max={100}
-                        value={bar.pct}
-                        onChange={(e) =>
-                          updateBar(barKey, idx, {
-                            pct: Math.max(0, Math.min(100, Number(e.target.value) || 0)),
-                          })
+            {/* Skill Cards (Level + Tools/Fokus + Bukti Karya — no percentage bars) */}
+            <div className="space-y-3 border-t border-[#101114]/8 pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <span className="block text-xs font-bold uppercase tracking-wider text-[#101114]/60">
+                    Kartu Keahlian ({(draft.skill_cards || []).length})
+                  </span>
+                  <p className="text-[11px] text-[#101114]/50">
+                    Menampilkan bidang, badge level/peran, tools/fokus, dan bukti karya nyata (tanpa persentase).
+                  </p>
+                </div>
+                <button type="button" onClick={addSkillCard} className={btnSoft}>
+                  <Plus className="h-3.5 w-3.5" />
+                  Tambah Kartu Keahlian
+                </button>
+              </div>
+
+              <Field label="Judul Seksi Kartu Keahlian">
+                <input
+                  type="text"
+                  value={draft.skill_cards_title || ''}
+                  onChange={(e) =>
+                    setDraft((prev) => ({ ...prev, skill_cards_title: e.target.value }))
+                  }
+                  placeholder="Keahlian, Tools & Bukti Karya"
+                  className={`${inputClass} py-2 text-xs`}
+                />
+              </Field>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {(draft.skill_cards || []).map((card, idx) => (
+                  <div
+                    key={card.id || `skill-${idx}`}
+                    className="rounded-2xl border border-[#101114]/10 bg-[#fbfbfc] p-3.5 space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-extrabold truncate">
+                        {card.title || `Kartu ${idx + 1}`}
+                      </span>
+                      <OrderControls
+                        index={idx}
+                        length={(draft.skill_cards || []).length}
+                        onMoveUp={() =>
+                          setDraft((prev) => ({
+                            ...prev,
+                            skill_cards: moveArrayItem(prev.skill_cards || [], idx, idx - 1),
+                          }))
                         }
-                        className={`${inputClass} sm:col-span-2 py-1.5 text-xs`}
+                        onMoveDown={() =>
+                          setDraft((prev) => ({
+                            ...prev,
+                            skill_cards: moveArrayItem(prev.skill_cards || [], idx, idx + 1),
+                          }))
+                        }
+                        onRemove={() => removeSkillCard(idx)}
                       />
-                      <div className="sm:col-span-3">
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <Field label="Bidang Keahlian">
+                        <input
+                          type="text"
+                          value={card.title}
+                          onChange={(e) => updateSkillCard(idx, { title: e.target.value })}
+                          className={`${inputClass} py-1.5 text-xs font-bold`}
+                        />
+                      </Field>
+                      <Field label="Badge Level / Peran">
+                        <input
+                          type="text"
+                          value={card.badge}
+                          onChange={(e) => updateSkillCard(idx, { badge: e.target.value })}
+                          placeholder="Tersertifikasi BNSP"
+                          className={`${inputClass} py-1.5 text-xs`}
+                        />
+                      </Field>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <Field label="Jenis Label">
+                        <select
+                          value={card.tools_label === 'Fokus' ? 'Fokus' : 'Tools'}
+                          onChange={(e) =>
+                            updateSkillCard(idx, {
+                              tools_label: e.target.value === 'Fokus' ? 'Fokus' : 'Tools',
+                            })
+                          }
+                          className={`${inputClass} py-1.5 text-xs`}
+                        >
+                          <option value="Tools">Tools</option>
+                          <option value="Fokus">Fokus</option>
+                        </select>
+                      </Field>
+                      <div className="sm:col-span-2">
                         <ColorHexInput
-                          label="Warna"
-                          value={bar.color}
+                          label="Warna Aksen"
+                          value={card.color || '#0061ff'}
                           fallback="#0061ff"
-                          onChange={(hex) => updateBar(barKey, idx, { color: hex })}
+                          onChange={(hex) => updateSkillCard(idx, { color: hex })}
                         />
                       </div>
                     </div>
-                  ))}
-                </div>
+
+                    <Field label={card.tools_label === 'Fokus' ? 'Fokus Utama' : 'Tools (pisahkan koma)'}>
+                      <input
+                        type="text"
+                        value={card.tools}
+                        onChange={(e) => updateSkillCard(idx, { tools: e.target.value })}
+                        placeholder="Blender, Figma, ..."
+                        className={`${inputClass} py-1.5 text-xs`}
+                      />
+                    </Field>
+
+                    <Field label="Bukti Karya Nyata">
+                      <textarea
+                        rows={2}
+                        value={card.evidence}
+                        onChange={(e) => updateSkillCard(idx, { evidence: e.target.value })}
+                        className={`${inputClass} py-1.5 text-xs`}
+                      />
+                    </Field>
+                  </div>
+                ))}
               </div>
-            ))}
+            </div>
 
             {/* Services 3B */}
             <div className="space-y-3 border-t border-[#101114]/8 pt-4">

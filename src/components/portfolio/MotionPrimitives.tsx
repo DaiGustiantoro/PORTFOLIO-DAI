@@ -80,6 +80,7 @@ interface TiltSpotlightCardProps {
   maxTilt?: number;
   delay?: number;
   variant?: RevealVariant;
+  immediate?: boolean;
   onClick?: () => void;
 }
 
@@ -90,6 +91,7 @@ export function TiltSpotlightCard({
   maxTilt = 8,
   delay = 0,
   variant = 'pop',
+  immediate = false,
   onClick,
 }: TiltSpotlightCardProps) {
   const ref = useRef<HTMLDivElement | null>(null);
@@ -144,10 +146,10 @@ export function TiltSpotlightCard({
       onMouseMove={handleMove}
       onMouseLeave={handleLeave}
       onClick={onClick}
-      initial={initialMap[variant]}
-      whileInView={{ opacity: 1, x: 0, y: 0, scale: 1, rotate: 0, rotateX: 0 }}
-      viewport={VIEWPORT_ONCE}
-      transition={{ type: 'spring', stiffness: 250, damping: 22, delay }}
+      initial={immediate ? false : initialMap[variant]}
+      whileInView={immediate ? undefined : { opacity: 1, x: 0, y: 0, scale: 1, rotate: 0, rotateX: 0 }}
+      viewport={immediate ? undefined : VIEWPORT_ONCE}
+      transition={immediate ? undefined : { type: 'spring', stiffness: 250, damping: 22, delay }}
       style={{
         rotateX,
         rotateY,
