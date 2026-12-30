@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AnimatePresence,
   motion,
@@ -40,11 +40,13 @@ import {
 import { ColorGradingLab, TimelineStudio } from '../components/portfolio/InteractiveLabs';
 import {
   AnimatedCounter,
+  BackToTopButton,
   CursorAura,
   EASE_SMOOTH,
   MagneticWrap,
   ParallaxAccent,
   Reveal,
+  ScrollLine,
   SectionLabel,
   TiltSpotlightCard,
   VIEWPORT_ONCE,
@@ -94,7 +96,14 @@ export function PortfolioPage({
   bundle: PortfolioBundle;
   loading?: boolean;
 }) {
+  const headerRef = useRef<HTMLElement | null>(null);
+  const mainRef = useRef<HTMLElement | null>(null);
   const heroRef = useRef<HTMLElement | null>(null);
+  const alurGridRef = useRef<HTMLDivElement | null>(null);
+  const expGridRef = useRef<HTMLDivElement | null>(null);
+  const tentangRef = useRef<HTMLElement | null>(null);
+  const scrollSpyLockRef = useRef<{ href: string; until: number } | null>(null);
+
   const { scrollYProgress } = useScroll();
   const smoothProgress = useSpring(scrollYProgress, {
     stiffness: 240,
@@ -108,8 +117,15 @@ export function PortfolioPage({
   });
   const orbParallaxY1 = useTransform(heroScroll, [0, 1], [0, 110]);
   const orbParallaxY2 = useTransform(heroScroll, [0, 1], [0, -90]);
+  const heroGridY = useTransform(heroScroll, [0, 1], [0, 56]);
   const heroCardsY = useTransform(heroScroll, [0, 1], [0, -34]);
   const heroTitleY = useTransform(heroScroll, [0, 1], [0, -24]);
+
+  const { scrollYProgress: tentangScroll } = useScroll({
+    target: tentangRef,
+    offset: ['start end', 'end start'],
+  });
+  const tentangCardY = useTransform(tentangScroll, [0, 1], [12, -12]);
 
   const { content: siteContent } = useSiteContent();
   const navCfg = siteContent.global_nav;
@@ -156,6 +172,7 @@ export function PortfolioPage({
 
   const [roleIdx, setRoleIdx] = useState(0);
   const [navScrolled, setNavScrolled] = useState(false);
+  const [activeNavHref, setActiveNavHref] = useState<string>('');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [activeFilter, setActiveFilter] = useState('__ALL__');
   const [selectedProject, setSelectedProject] = useState<ProjectRow | null>(null);
@@ -178,12 +195,153 @@ export function PortfolioPage({
     return () => window.clearInterval(timer);
   }, [roleWords.length]);
 
-  useEffect(() => {
-    const onScroll = () => setNavScrolled(window.scrollY > 36);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+  const lockActiveNav = useCallback((href: string, durationMs = 950) => {
+    setActiveNavHref(href);
+    scrollSpyLockRef.current = { href, until: Date.now() + durationMs };
   }, []);
+
+  // Lacak seksi aktif di navbar menggunakan garis patokan baca (rAF-throttled scroll + resize)
+  useEffect(() => {
+    const hashHrefs = activeNavLinks
+      .map((l) => l.href)
+      .filter((href) => href.startsWith('#') && href.length > 1);
+
+    let rafId = 0;
+
+    const updateScrollState = () => {
+      rafId = 0;
+      const scrollY = window.scrollY;
+      setNavScrolled(scrollY > 36);
+
+      const lock = scrollSpyLockRef.current;
+      if (lock) {
+        if (Date.now() < lock.until) {
+          setActiveNavHref((prev) => (prev === lock.href ? prev : lock.href));
+          return;
+        }
+        scrollSpyLockRef.current = null;
+      }
+
+      const items = hashHrefs
+        .map((href) => {
+          const el = document.getElementById(href.slice(1));
+          if (!el) return null;
+          const rect = el.getBoundingClientRect();
+          return { href, top: rect.top, bottom: rect.bottom };
+        })
+        .filter((item): item is { href: string; top: number; bottom: number } => item !== null)
+        .sort((a, b) => a.top - b.top);
+
+      if (items.length === 0) {
+        setActiveNavHref('');
+        return;
+      }
+
+      // Garis patokan baca di area atas-tengah viewport (~28% tinggi layar & minimal navbarBottom + 80px)
+      const navBottom = headerRef.current?.getBoundingClientRect().bottom ?? 76;
+      const probeY = Math.max(navBottom + 80, Math.round(window.innerHeight * 0.28));
+
+      // Jika sudah mentok di dasar halaman, aktifkan menu terakhir (#kontak)
+      const docHeight = document.documentElement.scrollHeight;
+      if (scrollY + window.innerHeight >= docHeight - 24) {
+        const lastHref = items[items.length - 1].href;
+        setActiveNavHref((prev) => (prev === lastHref ? prev : lastHref));
+        return;
+      }
+
+      // Jika masih di area Hero (sebelum seksi pertama menyentuh garis patokan), sembunyikan garis aktif
+      if (items[0].top > probeY) {
+        setActiveNavHref((prev) => (prev === '' ? prev : ''));
+        return;
+      }
+
+      // Pilih seksi yang menutupi garis patokan; fallback ke seksi terakhir yang top-nya sudah melewati garis patokan
+      let nextActive = items[0].href;
+      const covering = items.find((item) => item.top <= probeY && item.bottom > probeY);
+      if (covering) {
+        nextActive = covering.href;
+      } else {
+        for (const item of items) {
+          if (item.top <= probeY) {
+            nextActive = item.href;
+          } else {
+            break;
+          }
+        }
+      }
+
+      setActiveNavHref((prev) => (prev === nextActive ? prev : nextActive));
+    };
+
+    const scheduleUpdate = () => {
+      if (rafId !== 0) return;
+      rafId = window.requestAnimationFrame(updateScrollState);
+    };
+
+    const releaseLockOnManualScroll = () => {
+      if (scrollSpyLockRef.current) {
+        scrollSpyLockRef.current = null;
+        scheduleUpdate();
+      }
+    };
+
+    const releaseLockOnKey = (e: KeyboardEvent) => {
+      if (
+        e.key === 'ArrowUp' ||
+        e.key === 'ArrowDown' ||
+        e.key === 'PageUp' ||
+        e.key === 'PageDown' ||
+        e.key === 'Home' ||
+        e.key === 'End' ||
+        e.key === ' '
+      ) {
+        releaseLockOnManualScroll();
+      }
+    };
+
+    // Lepas kunci saat smooth scroll selesai agar state sinkron dengan posisi akhir
+    let unlockTimer = window.setTimeout(() => {
+      if (scrollSpyLockRef.current && Date.now() >= scrollSpyLockRef.current.until) {
+        scrollSpyLockRef.current = null;
+        scheduleUpdate();
+      }
+    }, 1000);
+
+    const onScroll = () => {
+      scheduleUpdate();
+      if (scrollSpyLockRef.current) {
+        window.clearTimeout(unlockTimer);
+        unlockTimer = window.setTimeout(() => {
+          scrollSpyLockRef.current = null;
+          scheduleUpdate();
+        }, 180);
+      }
+    };
+
+    updateScrollState();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', scheduleUpdate, { passive: true });
+    window.addEventListener('wheel', releaseLockOnManualScroll, { passive: true });
+    window.addEventListener('touchmove', releaseLockOnManualScroll, { passive: true });
+    window.addEventListener('keydown', releaseLockOnKey);
+
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && mainRef.current) {
+      resizeObserver = new ResizeObserver(() => scheduleUpdate());
+      resizeObserver.observe(mainRef.current);
+    }
+
+    return () => {
+      if (rafId !== 0) window.cancelAnimationFrame(rafId);
+      window.clearTimeout(unlockTimer);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', scheduleUpdate);
+      window.removeEventListener('wheel', releaseLockOnManualScroll);
+      window.removeEventListener('touchmove', releaseLockOnManualScroll);
+      window.removeEventListener('keydown', releaseLockOnKey);
+      resizeObserver?.disconnect();
+    };
+  }, [activeNavLinks, loading, bundle.projects.length, bundle.achievements.length, bundle.experiences.length, bundle.education.length, bundle.skills_grouped.length]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -359,6 +517,7 @@ export function PortfolioPage({
 
       {/* 2. Floating Pill Navbar */}
       <motion.header
+        ref={headerRef}
         initial={{ y: -60, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 260, damping: 24 }}
@@ -371,7 +530,11 @@ export function PortfolioPage({
               : 'border-[#101114]/8 bg-white/75 backdrop-blur-md'
           }`}
         >
-          <a href="#atas" className="group flex items-center gap-2.5 shrink-0">
+          <a
+            href="#atas"
+            onClick={() => lockActiveNav('')}
+            className="group flex items-center gap-2.5 shrink-0"
+          >
             <motion.span
               whileHover={{ rotate: -12, scale: 1.08 }}
               whileTap={{ scale: 0.92 }}
@@ -397,22 +560,44 @@ export function PortfolioPage({
           </a>
 
           <nav aria-label="Navigasi utama" className="hidden lg:flex items-center gap-1">
-            {activeNavLinks.map((l, idx) => (
-              <motion.a
-                key={`${l.href}-${idx}`}
-                href={safeUrl(l.href) || (l.href.startsWith('#') ? l.href : '#atas')}
-                whileHover={{ y: -1.5 }}
-                whileTap={{ scale: 0.95 }}
-                className="rounded-full px-3 py-1.5 text-xs font-bold text-[#101114]/70 hover:bg-[#f3f3f5] hover:text-[#101114] transition"
-              >
-                {l.label}
-              </motion.a>
-            ))}
+            {activeNavLinks.map((l, idx) => {
+              const isActive = l.href.startsWith('#') && activeNavHref === l.href;
+              return (
+                <motion.a
+                  key={`${l.href}-${idx}`}
+                  href={safeUrl(l.href) || (l.href.startsWith('#') ? l.href : '#atas')}
+                  onClick={() => {
+                    if (l.href.startsWith('#') && l.href.length > 1) {
+                      lockActiveNav(l.href);
+                    }
+                  }}
+                  whileHover={{ y: -1.5 }}
+                  whileTap={{ scale: 0.95 }}
+                  className={`relative rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
+                    isActive
+                      ? 'text-[#0061ff]'
+                      : 'text-[#101114]/70 hover:bg-[#f3f3f5] hover:text-[#101114]'
+                  }`}
+                >
+                  <span className="relative inline-block">
+                    {l.label}
+                    {isActive ? (
+                      <motion.span
+                        layoutId="nav-active-underline"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="pointer-events-none absolute inset-x-0 -bottom-1 h-0.5 rounded-full bg-[#0061ff]"
+                      />
+                    ) : null}
+                  </span>
+                </motion.a>
+              );
+            })}
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
             <motion.a
               href="#kontak"
+              onClick={() => lockActiveNav('#kontak')}
               whileHover={{ scale: 1.04 }}
               whileTap={{ scale: 0.94 }}
               className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#101114]/15 bg-white px-3.5 py-2 text-xs font-bold text-[#101114] hover:border-[#0061ff]/40 hover:text-[#0061ff] transition"
@@ -455,7 +640,12 @@ export function PortfolioPage({
                   <a
                     key={`m-${l.href}-${idx}`}
                     href={safeUrl(l.href) || (l.href.startsWith('#') ? l.href : '#atas')}
-                    onClick={() => setDrawerOpen(false)}
+                    onClick={() => {
+                      if (l.href.startsWith('#') && l.href.length > 1) {
+                        lockActiveNav(l.href);
+                      }
+                      setDrawerOpen(false);
+                    }}
                     className="rounded-xl px-3.5 py-2.5 text-sm font-bold text-[#101114]/80 hover:bg-[#f3f3f5]"
                   >
                     {l.label}
@@ -464,7 +654,10 @@ export function PortfolioPage({
               </div>
               <a
                 href="#kontak"
-                onClick={() => setDrawerOpen(false)}
+                onClick={() => {
+                  lockActiveNav('#kontak');
+                  setDrawerOpen(false);
+                }}
                 className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#0061ff] px-4 py-2.5 text-sm font-bold text-white hover:brightness-110 transition"
               >
                 <span>Hubungi Aku</span>
@@ -475,13 +668,18 @@ export function PortfolioPage({
         </AnimatePresence>
       </motion.header>
 
-      <main className="no-print">
+      <main ref={mainRef} className="no-print">
         {/* ================= HERO ================= */}
         <section
           ref={heroRef}
           className="relative overflow-hidden pt-24 sm:pt-28 pb-12 sm:pb-16 min-h-[600px] lg:min-h-[640px] flex items-center"
         >
-          {/* Ambient Moving Parallax Gradient Orbs + Cursor Aura */}
+          {/* Ambient Moving Parallax Grid + Gradient Orbs + Cursor Aura */}
+          <motion.div
+            style={{ y: heroGridY }}
+            aria-hidden="true"
+            className="hero-subtle-grid pointer-events-none absolute inset-0 z-0 opacity-80"
+          />
           <CursorAura containerRef={heroRef} />
           <motion.div
             style={{ y: orbParallaxY1 }}
@@ -783,7 +981,7 @@ export function PortfolioPage({
                         {loading ? (
                           <span className="inline-block h-9 w-14 animate-pulse rounded-xl bg-[#101114]/10" />
                         ) : (
-                          <AnimatedCounter target={meta.value} suffix={meta.suffix} />
+                          <AnimatedCounter target={meta.value} suffix={meta.suffix} ready={!loading} />
                         )}
                       </div>
                       <b className="mt-2 block text-sm font-extrabold group-hover:text-[#0061ff] transition-colors">
@@ -938,7 +1136,14 @@ export function PortfolioPage({
                 label="Karya Pilihan"
               >
                 {filteredProjects.map((project, idx) => (
-                  <div key={project.id} className={CAROUSEL_SLIDE_CLASS}>
+                  <motion.div
+                    key={project.id}
+                    initial={{ opacity: 0, y: 14 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={VIEWPORT_ONCE}
+                    transition={{ duration: 0.4, delay: Math.min(idx, 3) * 0.06, ease: EASE_SMOOTH }}
+                    className={CAROUSEL_SLIDE_CLASS}
+                  >
                     <TiltSpotlightCard
                       immediate
                       maxTilt={6}
@@ -969,7 +1174,7 @@ export function PortfolioPage({
                         </div>
                       </div>
                     </TiltSpotlightCard>
-                  </div>
+                  </motion.div>
                 ))}
               </HorizontalCarousel>
             </Reveal>
@@ -1182,11 +1387,18 @@ export function PortfolioPage({
                     .filter(Boolean);
                   const isFokus = card.tools_label === 'Fokus';
                   return (
-                    <div key={card.id || `${card.title}-${cIdx}`} className={CAROUSEL_SLIDE_CLASS}>
+                    <motion.div
+                      key={card.id || `${card.title}-${cIdx}`}
+                      initial={{ opacity: 0, y: 14 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={VIEWPORT_ONCE}
+                      transition={{ duration: 0.4, delay: Math.min(cIdx, 3) * 0.06, ease: EASE_SMOOTH }}
+                      className={CAROUSEL_SLIDE_CLASS}
+                    >
                       <TiltSpotlightCard
                         immediate
                         spotlightColor={`${accent}22`}
-                        className="w-full h-full rounded-3xl border border-[#101114]/10 bg-white p-5 sm:p-6 shadow-xs flex flex-col"
+                        className="group w-full h-full rounded-3xl border border-[#101114]/10 bg-white p-5 sm:p-6 shadow-xs flex flex-col hover:border-[#0061ff]/35 transition-colors"
                       >
                         <div className="flex h-full flex-col justify-between gap-4">
                           <div className="space-y-3">
@@ -1196,7 +1408,7 @@ export function PortfolioPage({
                                 style={{ background: accent }}
                               />
                               <span
-                                className="rounded-full px-2.5 py-0.5 text-[11px] font-extrabold tracking-tight"
+                                className="badge-shimmer rounded-full px-2.5 py-0.5 text-[11px] font-extrabold tracking-tight"
                                 style={{
                                   background: `${accent}18`,
                                   color: accent,
@@ -1221,12 +1433,14 @@ export function PortfolioPage({
                               ) : (
                                 <div className="flex flex-wrap gap-1.5">
                                   {toolChips.map((tool, tIdx) => (
-                                    <span
+                                    <motion.span
                                       key={`${tool}-${tIdx}`}
-                                      className="rounded-full border border-[#101114]/10 bg-[#fbfbfc] px-2.5 py-0.5 text-[11px] font-bold text-[#101114]/80"
+                                      whileHover={{ y: -2, scale: 1.05 }}
+                                      transition={{ type: 'spring', stiffness: 400, damping: 22 }}
+                                      className="rounded-full border border-[#101114]/10 bg-[#fbfbfc] px-2.5 py-0.5 text-[11px] font-bold text-[#101114]/80 hover:border-[#0061ff]/35 hover:text-[#0061ff] transition-colors cursor-default"
                                     >
                                       {tool}
-                                    </span>
+                                    </motion.span>
                                   ))}
                                 </div>
                               )}
@@ -1243,7 +1457,7 @@ export function PortfolioPage({
                           </div>
                         </div>
                       </TiltSpotlightCard>
-                    </div>
+                    </motion.div>
                   );
                 })}
               </HorizontalCarousel>
@@ -1292,12 +1506,14 @@ export function PortfolioPage({
                           <div className="text-xs font-extrabold text-[#101114]">{grp.label}</div>
                           <div className="flex flex-wrap gap-1.5">
                             {items.map((it, idx) => (
-                              <span
+                              <motion.span
                                 key={`${grp.id}-${idx}`}
-                                className="rounded-full bg-white border border-[#101114]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#101114]/75"
+                                whileHover={{ y: -2, scale: 1.04 }}
+                                transition={{ type: 'spring', stiffness: 400, damping: 22 }}
+                                className="rounded-full bg-white border border-[#101114]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#101114]/75 hover:border-[#0061ff]/35 hover:text-[#0061ff] transition-colors cursor-default"
                               >
                                 {it}
-                              </span>
+                              </motion.span>
                             ))}
                           </div>
                         </div>
@@ -1320,7 +1536,7 @@ export function PortfolioPage({
                       return (
                         <span
                           key={`${dup}-${idx}-${item.name}`}
-                          className="inline-flex items-center gap-2 rounded-full border border-[#101114]/8 bg-[#fbfbfc] px-3.5 py-1.5 text-xs font-bold whitespace-nowrap hover:scale-105 transition-transform"
+                          className="inline-flex items-center gap-2 rounded-full border border-[#101114]/8 bg-[#fbfbfc] px-3.5 py-1.5 text-xs font-bold whitespace-nowrap hover:-translate-y-0.5 hover:scale-105 hover:border-[#0061ff]/35 hover:shadow-xs transition-all cursor-default"
                         >
                           {imgUrl ? (
                             <img src={imgUrl} alt={item.name} className="h-4 w-4 object-contain" />
@@ -1368,37 +1584,47 @@ export function PortfolioPage({
           </div>
 
           {activeWorkflowSteps.length > 0 ? (
-            <div
-              className={`mt-8 grid grid-cols-1 gap-4 items-stretch ${
-                activeWorkflowSteps.length === 1
-                  ? ''
-                  : activeWorkflowSteps.length === 2
-                    ? 'sm:grid-cols-2'
-                    : activeWorkflowSteps.length === 3
-                      ? 'sm:grid-cols-2 lg:grid-cols-3'
-                      : 'sm:grid-cols-2 lg:grid-cols-4'
-              }`}
-            >
-              {activeWorkflowSteps.map((st, idx) => {
-                const iconImg = safeUrl(st.image_url);
-                const spanClass =
-                  activeWorkflowSteps.length === 3 && idx === 2
-                    ? 'sm:col-span-2 lg:col-span-1'
-                    : '';
-                return (
-                  <TiltSpotlightCard
-                    key={`${st.num}-${idx}`}
-                    delay={idx * 0.08}
-                    variant={CYCLE_VARIANTS[idx % CYCLE_VARIANTS.length]}
-                    spotlightColor="rgba(0,97,255,0.12)"
-                    className={`rounded-3xl border border-[#101114]/10 bg-white p-6 shadow-xs flex flex-col justify-between ${spanClass}`}
-                  >
-                    <div className="flex h-full flex-col justify-between">
-                      <div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-black tracking-widest text-[#101114]/45">
-                            {st.num}
-                          </span>
+            <div ref={alurGridRef} className="relative mt-8">
+              {activeWorkflowSteps.length > 1 ? (
+                <div aria-hidden="true" className="hidden lg:block pointer-events-none absolute top-9 left-8 right-8 h-[2px] rounded-full bg-[#101114]/8">
+                  <ScrollLine
+                    targetRef={alurGridRef}
+                    axis="x"
+                    className="block h-full w-full rounded-full bg-gradient-to-r from-[#0061ff] via-[#6c5cff] to-[#c6f135]"
+                  />
+                </div>
+              ) : null}
+              <div
+                className={`relative z-10 grid grid-cols-1 gap-4 items-stretch ${
+                  activeWorkflowSteps.length === 1
+                    ? ''
+                    : activeWorkflowSteps.length === 2
+                      ? 'sm:grid-cols-2'
+                      : activeWorkflowSteps.length === 3
+                        ? 'sm:grid-cols-2 lg:grid-cols-3'
+                        : 'sm:grid-cols-2 lg:grid-cols-4'
+                }`}
+              >
+                {activeWorkflowSteps.map((st, idx) => {
+                  const iconImg = safeUrl(st.image_url);
+                  const spanClass =
+                    activeWorkflowSteps.length === 3 && idx === 2
+                      ? 'sm:col-span-2 lg:col-span-1'
+                      : '';
+                  return (
+                    <TiltSpotlightCard
+                      key={`${st.num}-${idx}`}
+                      delay={idx * 0.08}
+                      variant={CYCLE_VARIANTS[idx % CYCLE_VARIANTS.length]}
+                      spotlightColor="rgba(0,97,255,0.12)"
+                      className={`group rounded-3xl border border-[#101114]/10 bg-white p-6 shadow-xs flex flex-col justify-between hover:border-[#0061ff]/40 transition-colors ${spanClass}`}
+                    >
+                      <div className="flex h-full flex-col justify-between">
+                        <div>
+                          <div className="flex items-center justify-between">
+                            <span className="inline-flex h-7 min-w-7 px-2 items-center justify-center rounded-full bg-[#f3f3f5] text-[11px] font-black tracking-widest text-[#101114]/65 transition-all group-hover:scale-110 group-hover:bg-[#0061ff] group-hover:text-white">
+                              {st.num}
+                            </span>
                           {iconImg ? (
                             <span
                               className="grid h-7 w-7 place-items-center rounded-lg overflow-hidden"
@@ -1436,6 +1662,7 @@ export function PortfolioPage({
                   </TiltSpotlightCard>
                 );
               })}
+              </div>
             </div>
           ) : null}
 
@@ -1639,51 +1866,64 @@ export function PortfolioPage({
             </div>
           </Reveal>
 
-          {/* Balanced 2-Column Experiences Grid */}
+          {/* Balanced 2-Column Experiences Grid with Scroll Progress Line */}
           <div className="mt-5">
             {sortedExperiences.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-[#101114]/15 bg-white p-6 text-center text-xs sm:text-sm text-[#101114]/55">
                 {sectionHeaders.pengalaman_empty_text || 'Belum ada data pengalaman yang ditampilkan.'}
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
-                {sortedExperiences.map((ex, idx) => {
-                  const isOddLast =
-                    sortedExperiences.length % 2 === 1 && idx === sortedExperiences.length - 1;
-                  return (
-                    <Reveal
-                      key={ex.id}
-                      delay={idx * 0.05}
-                      variant="up"
-                      className={`flex h-full flex-col rounded-2xl border border-[#101114]/10 bg-white p-5 shadow-xs hover:border-[#0061ff]/35 transition-colors ${
-                        isOddLast ? 'md:col-span-2' : ''
-                      }`}
-                    >
-                      <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-2">
-                        <div className="min-w-0 flex-1">
-                          <h3 className="text-base font-extrabold flex items-start gap-2 leading-snug">
-                            <Briefcase className="h-4 w-4 text-[#0061ff] shrink-0 mt-0.5" />
-                            <span>{ex.role}</span>
-                          </h3>
-                          <p className="text-xs font-semibold text-[#101114]/65 mt-0.5">
-                            {ex.organization}
-                            {ex.location ? ` · ${ex.location}` : ''}
-                          </p>
+              <div ref={expGridRef} className="relative pl-4 sm:pl-5">
+                <span
+                  aria-hidden="true"
+                  className="absolute left-1 top-2 bottom-2 w-[2px] rounded-full bg-[#101114]/8"
+                />
+                <ScrollLine
+                  targetRef={expGridRef}
+                  axis="y"
+                  className="absolute left-1 top-2 bottom-2 w-[2px] rounded-full bg-gradient-to-b from-[#0061ff] via-[#6c5cff] to-[#c6f135]"
+                />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+                  {sortedExperiences.map((ex, idx) => {
+                    const isOddLast =
+                      sortedExperiences.length % 2 === 1 && idx === sortedExperiences.length - 1;
+                    return (
+                      <motion.div
+                        key={ex.id}
+                        initial={{ opacity: 0, y: 16 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={VIEWPORT_ONCE}
+                        transition={{ duration: 0.42, delay: Math.min(idx, 5) * 0.05, ease: EASE_SMOOTH }}
+                        className={`flex h-full flex-col rounded-2xl border border-[#101114]/10 bg-white p-5 shadow-xs hover:-translate-y-0.5 hover:border-[#0061ff]/40 hover:shadow-md transition-all ${
+                          isOddLast ? 'md:col-span-2' : ''
+                        }`}
+                      >
+                        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-2">
+                          <div className="min-w-0 flex-1">
+                            <h3 className="text-base font-extrabold flex items-start gap-2 leading-snug">
+                              <Briefcase className="h-4 w-4 text-[#0061ff] shrink-0 mt-0.5" />
+                              <span>{ex.role}</span>
+                            </h3>
+                            <p className="text-xs font-semibold text-[#101114]/65 mt-0.5">
+                              {ex.organization}
+                              {ex.location ? ` · ${ex.location}` : ''}
+                            </p>
+                          </div>
+                          <span className="self-start rounded-full bg-[#f3f3f5] px-3 py-1 text-[11px] font-extrabold text-[#101114]/75 shrink-0 whitespace-nowrap">
+                            {ex.period}
+                          </span>
                         </div>
-                        <span className="self-start rounded-full bg-[#f3f3f5] px-3 py-1 text-[11px] font-extrabold text-[#101114]/75 shrink-0 whitespace-nowrap">
-                          {ex.period}
-                        </span>
-                      </div>
-                      {ex.bullets.length > 0 ? (
-                        <ul className="mt-3 space-y-1.5 text-xs sm:text-sm text-[#101114]/70 leading-relaxed list-disc pl-5 flex-1">
-                          {ex.bullets.map((b, i) => (
-                            <li key={i}>{b}</li>
-                          ))}
-                        </ul>
-                      ) : null}
-                    </Reveal>
-                  );
-                })}
+                        {ex.bullets.length > 0 ? (
+                          <ul className="mt-3 space-y-1.5 text-xs sm:text-sm text-[#101114]/70 leading-relaxed list-disc pl-5 flex-1">
+                            {ex.bullets.map((b, i) => (
+                              <li key={i}>{b}</li>
+                            ))}
+                          </ul>
+                        ) : null}
+                      </motion.div>
+                    );
+                  })}
+                </div>
               </div>
             )}
           </div>
@@ -1780,7 +2020,7 @@ export function PortfolioPage({
                 itemCount={publishedAchievements.length}
                 label="Pencapaian & Sertifikasi"
               >
-                {publishedAchievements.map((ac) => {
+                {publishedAchievements.map((ac, idx) => {
                   const badge = inferAchievementBadge(ac.title);
                   const color =
                     badge === 'Sertifikasi Nasional'
@@ -1790,11 +2030,18 @@ export function PortfolioPage({
                         : '#0bb5a0';
                   const srcUrl = safeUrl(ac.source_url);
                   return (
-                    <div key={ac.id} className={CAROUSEL_SLIDE_CLASS}>
+                    <motion.div
+                      key={ac.id}
+                      initial={{ opacity: 0, y: 14 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={VIEWPORT_ONCE}
+                      transition={{ duration: 0.4, delay: Math.min(idx, 3) * 0.06, ease: EASE_SMOOTH }}
+                      className={CAROUSEL_SLIDE_CLASS}
+                    >
                       <TiltSpotlightCard
                         immediate
                         spotlightColor="rgba(0,97,255,0.12)"
-                        className="group w-full h-full rounded-3xl border border-[#101114]/10 bg-white p-5 sm:p-6 shadow-xs"
+                        className="group w-full h-full rounded-3xl border border-[#101114]/10 bg-white p-5 sm:p-6 shadow-xs hover:border-[#0061ff]/35 transition-colors"
                       >
                         <div className="flex h-full flex-col gap-3.5">
                           <div className="flex items-start justify-between gap-3">
@@ -1836,7 +2083,7 @@ export function PortfolioPage({
                           </div>
                         </div>
                       </TiltSpotlightCard>
-                    </div>
+                    </motion.div>
                   );
                 })}
               </HorizontalCarousel>
@@ -1845,112 +2092,123 @@ export function PortfolioPage({
         </section>
 
         {/* ================= 6 TENTANG ================= */}
-        <section id="tentang" className="mx-auto max-w-6xl px-5 sm:px-6 pt-12 sm:pt-14 lg:pt-16 scroll-mt-24">
+        <section ref={tentangRef} id="tentang" className="mx-auto max-w-6xl px-5 sm:px-6 pt-12 sm:pt-14 lg:pt-16 scroll-mt-24">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-            {/* Left Column: Avatar + Facts + Status/Quick Links (balanced height) */}
-            <Reveal
-              variant="left"
-              className="lg:col-span-5 flex h-full flex-col justify-between gap-5 rounded-3xl border border-[#101114]/10 bg-white p-6 shadow-xs"
-            >
-              <div>
-                <div className="flex items-center gap-4 pb-5 border-b border-[#101114]/8">
-                  <motion.div
-                    whileHover={{ scale: 1.06, rotate: -3 }}
-                    className="h-16 w-16 shrink-0 overflow-hidden rounded-full bg-[#101114] text-white flex items-center justify-center text-2xl font-extrabold"
-                  >
-                    {photoUrl ? (
-                      <img
-                        src={photoUrl}
-                        alt={bundle.profile.full_name}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <span>
-                        {initial}
-                        <span className="text-[#c6f135]">.</span>
-                      </span>
-                    )}
-                  </motion.div>
-                  <div className="min-w-0">
-                    <b className="block text-base font-extrabold truncate">{bundle.profile.full_name}</b>
-                    <span className="block text-xs text-[#101114]/60 line-clamp-2">
-                      {bundle.profile.headline}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="mt-4 divide-y divide-[#101114]/6 text-xs">
-                  {[
-                    [aboutCfg.profile_field_labels.nickname, bundle.profile.nickname],
-                    [aboutCfg.profile_field_labels.nim, bundle.profile.nim],
-                    [aboutCfg.profile_field_labels.major, bundle.profile.major],
-                    [aboutCfg.profile_field_labels.class_semester, bundle.profile.class_semester],
-                    [aboutCfg.profile_field_labels.university, bundle.profile.university],
-                    [aboutCfg.profile_field_labels.location, bundle.profile.location],
-                  ].map(([k, v], i) => (
+            {/* Left Column: Avatar + Facts + Status/Quick Links (balanced height + gentle parallax) */}
+            <motion.div style={{ y: tentangCardY }} className="lg:col-span-5 h-full">
+              <Reveal
+                variant="left"
+                className="group flex h-full flex-col justify-between gap-5 rounded-3xl border border-[#101114]/10 bg-white p-6 shadow-xs hover:border-[#0061ff]/30 transition-colors"
+              >
+                <div>
+                  <div className="flex items-center gap-4 pb-5 border-b border-[#101114]/8">
                     <motion.div
-                      key={k}
-                      initial={{ opacity: 0, x: -10 }}
-                      whileInView={{ opacity: 1, x: 0 }}
-                      viewport={VIEWPORT_ONCE}
-                      transition={{ duration: 0.35, delay: i * 0.04 }}
-                      className="flex items-center justify-between gap-3 py-2.5"
+                      whileHover={{ scale: 1.06, rotate: -3 }}
+                      className="h-16 w-16 shrink-0 overflow-hidden rounded-full bg-[#101114] text-white flex items-center justify-center text-2xl font-extrabold"
                     >
-                      <span className="text-[#101114]/55">{k}</span>
-                      <b className="text-right font-bold text-[#101114]">{v}</b>
-                    </motion.div>
-                  ))}
-                </div>
-              </div>
-
-              {safeUrl(aboutCfg.photo_url) ? (
-                <div className="mt-auto overflow-hidden rounded-2xl border border-[#101114]/8 aspect-[16/10]">
-                  <img
-                    src={safeUrl(aboutCfg.photo_url)}
-                    alt={`Foto pendukung ${bundle.profile.full_name}`}
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-              ) : (
-                <div className="flex flex-1 flex-col justify-between gap-4 pt-4 border-t border-[#101114]/8">
-                  <div className="grid grid-cols-2 gap-2.5">
-                    {[
-                      { route: '/proyek' as const, label: 'Proyek', value: portfolioStats.projects },
-                      { route: '/sertifikasi' as const, label: 'Sertifikasi', value: portfolioStats.achievements },
-                      { route: '/pengalaman' as const, label: 'Pengalaman', value: portfolioStats.experiences },
-                      { route: '/tools' as const, label: 'Tools', value: portfolioStats.tools },
-                    ].map((stat) => (
-                      <a
-                        key={stat.route}
-                        href={stat.route}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          navigateTo(stat.route);
-                        }}
-                        className="group rounded-2xl border border-[#101114]/8 bg-[#fbfbfc] p-3.5 transition-colors hover:border-[#0061ff]/40 hover:bg-[#0061ff]/[0.03]"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-2xl font-black tracking-tight text-[#101114] tabular-nums group-hover:text-[#0061ff] transition-colors">
-                            {stat.value}
-                          </span>
-                          <ArrowRight className="h-3.5 w-3.5 text-[#101114]/35 transition-transform group-hover:translate-x-0.5 group-hover:text-[#0061ff]" />
-                        </div>
-                        <span className="mt-0.5 block text-[11px] font-bold text-[#101114]/60">
-                          {stat.label}
+                      {photoUrl ? (
+                        <img
+                          src={photoUrl}
+                          alt={bundle.profile.full_name}
+                          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                        />
+                      ) : (
+                        <span>
+                          {initial}
+                          <span className="text-[#c6f135]">.</span>
                         </span>
-                      </a>
-                    ))}
-                  </div>
-
-                  <div className="mt-auto space-y-2.5 pt-2">
-                    <div className="inline-flex items-center gap-2 rounded-full bg-[#e8f8ef] px-3 py-1.5 text-[11px] font-extrabold text-[#0b6e37]">
-                      <span className="status-dot-pulse h-2 w-2 rounded-full bg-[#0fbf5f]" />
-                      <span>Terbuka untuk proyek, kolaborasi &amp; magang</span>
+                      )}
+                    </motion.div>
+                    <div className="min-w-0">
+                      <b className="block text-base font-extrabold truncate">{bundle.profile.full_name}</b>
+                      <span className="block text-xs text-[#101114]/60 line-clamp-2">
+                        {bundle.profile.headline}
+                      </span>
                     </div>
                   </div>
+
+                  <div className="mt-4 divide-y divide-[#101114]/6 text-xs">
+                    {[
+                      [aboutCfg.profile_field_labels.nickname, bundle.profile.nickname],
+                      [aboutCfg.profile_field_labels.nim, bundle.profile.nim],
+                      [aboutCfg.profile_field_labels.major, bundle.profile.major],
+                      [aboutCfg.profile_field_labels.class_semester, bundle.profile.class_semester],
+                      [aboutCfg.profile_field_labels.university, bundle.profile.university],
+                      [aboutCfg.profile_field_labels.location, bundle.profile.location],
+                    ].map(([k, v], i) => (
+                      <motion.div
+                        key={k}
+                        initial={{ opacity: 0, x: -10 }}
+                        whileInView={{ opacity: 1, x: 0 }}
+                        viewport={VIEWPORT_ONCE}
+                        transition={{ duration: 0.35, delay: i * 0.04 }}
+                        className="flex items-center justify-between gap-3 py-2.5"
+                      >
+                        <span className="text-[#101114]/55">{k}</span>
+                        <b className="text-right font-bold text-[#101114]">{v}</b>
+                      </motion.div>
+                    ))}
+                  </div>
                 </div>
-              )}
-            </Reveal>
+
+                {safeUrl(aboutCfg.photo_url) ? (
+                  <div className="mt-auto overflow-hidden rounded-2xl border border-[#101114]/8 aspect-[16/10]">
+                    <img
+                      src={safeUrl(aboutCfg.photo_url)}
+                      alt={`Foto pendukung ${bundle.profile.full_name}`}
+                      className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                    />
+                  </div>
+                ) : (
+                  <div className="flex flex-1 flex-col justify-between gap-4 pt-4 border-t border-[#101114]/8">
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {[
+                        { route: '/proyek' as const, label: 'Proyek', value: portfolioStats.projects },
+                        { route: '/sertifikasi' as const, label: 'Sertifikasi', value: portfolioStats.achievements },
+                        { route: '/pengalaman' as const, label: 'Pengalaman', value: portfolioStats.experiences },
+                        { route: '/tools' as const, label: 'Tools', value: portfolioStats.tools },
+                      ].map((stat, sIdx) => (
+                        <motion.a
+                          key={stat.route}
+                          href={stat.route}
+                          initial={{ opacity: 0, y: 10 }}
+                          whileInView={{ opacity: 1, y: 0 }}
+                          viewport={VIEWPORT_ONCE}
+                          transition={{ duration: 0.35, delay: sIdx * 0.05, ease: EASE_SMOOTH }}
+                          whileHover={{ y: -2 }}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            navigateTo(stat.route);
+                          }}
+                          className="group/stat rounded-2xl border border-[#101114]/8 bg-[#fbfbfc] p-3.5 transition-colors hover:border-[#0061ff]/40 hover:bg-[#0061ff]/[0.03]"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-2xl font-black tracking-tight text-[#101114] tabular-nums group-hover/stat:text-[#0061ff] transition-colors">
+                              {stat.value}
+                            </span>
+                            <ArrowRight className="h-3.5 w-3.5 text-[#101114]/35 transition-transform group-hover/stat:translate-x-0.5 group-hover/stat:text-[#0061ff]" />
+                          </div>
+                          <span className="mt-0.5 block text-[11px] font-bold text-[#101114]/60">
+                            {stat.label}
+                          </span>
+                        </motion.a>
+                      ))}
+                    </div>
+
+                    <div className="mt-auto space-y-2.5 pt-2">
+                      <motion.div
+                        animate={{ y: [0, -3, 0] }}
+                        transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
+                        className="inline-flex items-center gap-2 rounded-full bg-[#e8f8ef] px-3 py-1.5 text-[11px] font-extrabold text-[#0b6e37]"
+                      >
+                        <span className="status-dot-pulse h-2 w-2 rounded-full bg-[#0fbf5f]" />
+                        <span>Terbuka untuk proyek, kolaborasi &amp; magang</span>
+                      </motion.div>
+                    </div>
+                  </div>
+                )}
+              </Reveal>
+            </motion.div>
 
             {/* Right Column: Narrative + CTA + Setup Strip (matching full height card) */}
             <div className="lg:col-span-7 flex h-full flex-col justify-between gap-5 rounded-3xl border border-[#101114]/10 bg-white p-6 sm:p-7 shadow-xs">
@@ -2117,17 +2375,19 @@ export function PortfolioPage({
                     key={`${item.q}-${idx}`}
                     delay={idx * 0.04}
                     variant="up"
-                    className={`rounded-2xl border border-[#101114]/10 bg-white overflow-hidden ${
-                      isOddLast ? 'lg:col-span-2' : ''
-                    }`}
+                    className={`rounded-2xl border bg-white overflow-hidden transition-colors ${
+                      isOpen ? 'border-[#0061ff]/35 shadow-xs' : 'border-[#101114]/10 hover:border-[#101114]/25'
+                    } ${isOddLast ? 'lg:col-span-2' : ''}`}
                   >
                     <button
                       type="button"
                       aria-expanded={isOpen}
                       onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
-                      className="w-full flex items-center justify-between gap-4 px-5 py-4 text-left font-bold text-sm sm:text-[15px] cursor-pointer hover:bg-[#fbfbfc] transition"
+                      className="group w-full flex items-center justify-between gap-4 px-5 py-4 text-left font-bold text-sm sm:text-[15px] cursor-pointer hover:bg-[#fbfbfc] transition"
                     >
-                      <span>{item.q}</span>
+                      <span className="transition-transform duration-200 group-hover:translate-x-1">
+                        {item.q}
+                      </span>
                       <motion.span
                         animate={{ rotate: isOpen ? 45 : 0, scale: isOpen ? 1.1 : 1 }}
                         transition={{ type: 'spring', stiffness: 360, damping: 20 }}
@@ -2165,12 +2425,12 @@ export function PortfolioPage({
 
       {/* ================= FOOTER ================= */}
       <footer className="no-print border-t border-[#101114]/8 bg-white">
-        <div className="mx-auto max-w-6xl px-5 sm:px-6 py-10 flex flex-col gap-5">
+        <Reveal variant="up" className="mx-auto max-w-6xl px-5 sm:px-6 py-10 flex flex-col gap-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <a href="#atas" className="flex items-center gap-2.5">
+            <a href="#atas" className="group flex items-center gap-2.5">
               <span
                 style={{ background: brandBgColor }}
-                className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-extrabold text-white"
+                className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-extrabold text-white transition-transform group-hover:scale-105 group-hover:-rotate-6"
               >
                 {footerLogoUrl ? (
                   <img
@@ -2200,7 +2460,7 @@ export function PortfolioPage({
                   href={l.href}
                   target={l.href.startsWith('http') ? '_blank' : undefined}
                   rel={l.href.startsWith('http') ? 'noopener noreferrer' : undefined}
-                  className="hover:text-[#101114]"
+                  className="hover:text-[#101114] hover:-translate-y-0.5 transition-all"
                 >
                   {l.label}
                 </a>
@@ -2209,7 +2469,7 @@ export function PortfolioPage({
                 <button
                   type="button"
                   onClick={() => navigateTo('/admin')}
-                  className="text-[#0061ff] hover:underline cursor-pointer"
+                  className="text-[#0061ff] hover:underline hover:-translate-y-0.5 transition-all cursor-pointer"
                 >
                   {footerCfg.admin_link_label || 'Admin'}
                 </button>
@@ -2217,7 +2477,7 @@ export function PortfolioPage({
               {footerCfg.show_back_to_top ? (
                 <a
                   href="#atas"
-                  className="inline-flex items-center gap-1 rounded-full border border-[#101114]/15 px-3 py-1 text-[11px] font-bold text-[#101114]/80 hover:bg-[#f3f3f5] transition"
+                  className="inline-flex items-center gap-1 rounded-full border border-[#101114]/15 px-3 py-1 text-[11px] font-bold text-[#101114]/80 hover:bg-[#f3f3f5] hover:-translate-y-0.5 transition-all"
                 >
                   <ArrowUp className="h-3 w-3" />
                   {footerCfg.back_to_top_label || 'Kembali ke atas'}
@@ -2242,7 +2502,7 @@ export function PortfolioPage({
                     target={s.href.startsWith('mailto:') ? undefined : '_blank'}
                     rel={s.href.startsWith('mailto:') ? undefined : 'noopener noreferrer'}
                     title={s.handle ? `${s.platform} (${s.handle})` : s.platform}
-                    className="inline-flex items-center gap-1.5 font-bold text-[#101114]/75 hover:text-[#0061ff]"
+                    className="inline-flex items-center gap-1.5 font-bold text-[#101114]/75 hover:text-[#0061ff] hover:-translate-y-0.5 transition-all"
                   >
                     {s.imageUrl ? (
                       <img src={s.imageUrl} alt="" className="h-3.5 w-3.5 object-contain" />
@@ -2259,8 +2519,10 @@ export function PortfolioPage({
               </div>
             ) : null}
           </div>
-        </div>
+        </Reveal>
       </footer>
+
+      <BackToTopButton />
 
       {/* ================= PROJECT DETAIL MODAL ================= */}
       <ProjectDetailModal

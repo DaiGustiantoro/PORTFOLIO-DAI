@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   computeCarouselRange,
@@ -175,16 +176,18 @@ export function HorizontalCarousel({
                 {Array.from({ length: itemCount }).map((_, idx) => {
                   const isVisible = idx >= range.start - 1 && idx <= range.end - 1;
                   return (
-                    <button
+                    <motion.button
                       key={idx}
                       type="button"
                       tabIndex={-1}
+                      whileTap={{ scale: 0.85 }}
                       onClick={() => scrollToSlide(idx)}
-                      className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                        isVisible
-                          ? 'w-5 bg-[#0061ff]'
-                          : 'w-1.5 bg-[#101114]/18 hover:bg-[#101114]/35'
-                      }`}
+                      animate={{
+                        width: isVisible ? 20 : 6,
+                        backgroundColor: isVisible ? '#0061ff' : 'rgba(16,17,20,0.18)',
+                      }}
+                      transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+                      className="h-1.5 rounded-full cursor-pointer hover:opacity-85"
                     />
                   );
                 })}
@@ -199,26 +202,32 @@ export function HorizontalCarousel({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <button
+            <motion.button
               type="button"
+              whileHover={range.canPrev ? { scale: 1.08 } : undefined}
+              whileTap={range.canPrev ? { scale: 0.9 } : undefined}
+              transition={{ type: 'spring', stiffness: 420, damping: 22 }}
               onClick={() => scrollByDirection('prev')}
               disabled={!range.canPrev}
               aria-label="Geser sebelumnya"
               title="Geser sebelumnya"
-              className="grid h-9 w-9 place-items-center rounded-full border border-[#101114]/12 bg-white text-[#101114] shadow-xs transition hover:border-[#0061ff]/40 hover:text-[#0061ff] disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:border-[#101114]/12 disabled:hover:text-[#101114] cursor-pointer"
+              className="grid h-9 w-9 place-items-center rounded-full border border-[#101114]/12 bg-white text-[#101114] shadow-xs transition-colors hover:border-[#0061ff]/40 hover:text-[#0061ff] disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:border-[#101114]/12 disabled:hover:text-[#101114] cursor-pointer"
             >
               <ChevronLeft className="h-4 w-4" />
-            </button>
-            <button
+            </motion.button>
+            <motion.button
               type="button"
+              whileHover={range.canNext ? { scale: 1.08 } : undefined}
+              whileTap={range.canNext ? { scale: 0.9 } : undefined}
+              transition={{ type: 'spring', stiffness: 420, damping: 22 }}
               onClick={() => scrollByDirection('next')}
               disabled={!range.canNext}
               aria-label="Geser berikutnya"
               title="Geser berikutnya"
-              className="grid h-9 w-9 place-items-center rounded-full border border-[#101114]/12 bg-white text-[#101114] shadow-xs transition hover:border-[#0061ff]/40 hover:text-[#0061ff] disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:border-[#101114]/12 disabled:hover:text-[#101114] cursor-pointer"
+              className="grid h-9 w-9 place-items-center rounded-full border border-[#101114]/12 bg-white text-[#101114] shadow-xs transition-colors hover:border-[#0061ff]/40 hover:text-[#0061ff] disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:border-[#101114]/12 disabled:hover:text-[#101114] cursor-pointer"
             >
               <ChevronRight className="h-4 w-4" />
-            </button>
+            </motion.button>
           </div>
         </div>
       ) : null}

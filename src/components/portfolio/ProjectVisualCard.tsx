@@ -17,10 +17,20 @@ export function ProjectVisualCard({ project }: { project: ProjectRow }) {
     );
   }
 
+  return (
+    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl">
+      <div className="h-full w-full transition-transform duration-500 ease-out group-hover:scale-[1.04]">
+        <ProjectArtworkFallback project={project} />
+      </div>
+    </div>
+  );
+}
+
+function ProjectArtworkFallback({ project }: { project: ProjectRow }) {
   switch (project.id) {
     case 'rawalo-anyami':
       return (
-        <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-[#2a190c] via-[#8a4714] to-[#e8a14d] p-4 flex flex-col justify-between text-white">
+        <div className="relative h-full w-full overflow-hidden bg-gradient-to-br from-[#2a190c] via-[#8a4714] to-[#e8a14d] p-4 flex flex-col justify-between text-white">
           <div className="flex items-center justify-between text-[10px] font-bold tracking-widest uppercase opacity-90">
             <span>LOG → WARM</span>
             <span className="rounded-full bg-white/20 px-2 py-0.5 backdrop-blur-xs">16:9</span>
@@ -38,7 +48,7 @@ export function ProjectVisualCard({ project }: { project: ProjectRow }) {
       );
     case 'menggala-ranch':
       return (
-        <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-gradient-to-b from-[#4da3d4] via-[#7cc39d] to-[#1d5e37] p-4 flex flex-col justify-between text-white">
+        <div className="relative h-full w-full overflow-hidden bg-gradient-to-b from-[#4da3d4] via-[#7cc39d] to-[#1d5e37] p-4 flex flex-col justify-between text-white">
           <div className="flex items-center justify-between text-[10px] font-bold tracking-widest uppercase">
             <span>OUTDOOR</span>
             <span className="rounded-full bg-black/20 px-2 py-0.5">HSL GREEN</span>
@@ -56,7 +66,7 @@ export function ProjectVisualCard({ project }: { project: ProjectRow }) {
       );
     case 'dokumenter-3d':
       return (
-        <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-[#161529] via-[#342a7a] to-[#6c5cff] p-4 flex flex-col justify-between text-white">
+        <div className="relative h-full w-full overflow-hidden bg-gradient-to-br from-[#161529] via-[#342a7a] to-[#6c5cff] p-4 flex flex-col justify-between text-white">
           <div className="flex items-center justify-between text-[10px] font-bold tracking-widest uppercase">
             <span>BLENDER · 48 SHOTS</span>
             <span className="rounded-full bg-white/15 px-2 py-0.5">05:00</span>
@@ -76,7 +86,7 @@ export function ProjectVisualCard({ project }: { project: ProjectRow }) {
       );
     case 'boardgame-banyumas':
       return (
-        <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-[#231942] via-[#5e548e] to-[#ff6a00] p-4 flex flex-col justify-between text-white">
+        <div className="relative h-full w-full overflow-hidden bg-gradient-to-br from-[#231942] via-[#5e548e] to-[#ff6a00] p-4 flex flex-col justify-between text-white">
           <div className="flex items-center justify-between text-[10px] font-bold tracking-widest uppercase">
             <span>LOW-POLY · STL</span>
             <span className="rounded-full bg-white/20 px-2 py-0.5">3D PRINT</span>
@@ -91,7 +101,7 @@ export function ProjectVisualCard({ project }: { project: ProjectRow }) {
       );
     case 'intermedia-feed':
       return (
-        <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-[#003ea8] via-[#0061ff] to-[#4aa3ff] p-4 flex flex-col justify-between text-white">
+        <div className="relative h-full w-full overflow-hidden bg-gradient-to-br from-[#003ea8] via-[#0061ff] to-[#4aa3ff] p-4 flex flex-col justify-between text-white">
           <div className="flex items-center justify-between text-[10px] font-bold tracking-widest uppercase">
             <span>GRID SYSTEM</span>
             <span className="rounded-full bg-white/20 px-2 py-0.5">2025/2026</span>
@@ -109,7 +119,7 @@ export function ProjectVisualCard({ project }: { project: ProjectRow }) {
       );
     case 'poster-oprec':
       return (
-        <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-[#101114] via-[#1c2230] to-[#0061ff] p-4 flex flex-col justify-between text-white">
+        <div className="relative h-full w-full overflow-hidden bg-gradient-to-br from-[#101114] via-[#1c2230] to-[#0061ff] p-4 flex flex-col justify-between text-white">
           <div className="flex items-center justify-between text-[10px] font-bold tracking-widest uppercase">
             <span>CAMPAIGN</span>
             <span className="rounded-full bg-[#c6f135] text-[#142006] px-2 py-0.5">OPREC</span>
@@ -126,7 +136,7 @@ export function ProjectVisualCard({ project }: { project: ProjectRow }) {
       );
     case 'iitc-branding':
       return (
-        <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-[#0f172a] via-[#4c1d95] to-[#0bb5a0] p-4 flex flex-col justify-between text-white">
+        <div className="relative h-full w-full overflow-hidden bg-gradient-to-br from-[#0f172a] via-[#4c1d95] to-[#0bb5a0] p-4 flex flex-col justify-between text-white">
           <div className="flex items-center justify-between text-[10px] font-bold tracking-widest uppercase">
             <span>EVENT BRANDING</span>
             <span className="rounded-full bg-white/20 px-2 py-0.5">IITC 2025</span>
@@ -147,7 +157,7 @@ export function ProjectVisualCard({ project }: { project: ProjectRow }) {
       );
     case 'cyclops-endgame':
       return (
-        <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-[#090d16] via-[#102a43] to-[#0fbf5f] p-4 flex flex-col justify-between text-white">
+        <div className="relative h-full w-full overflow-hidden bg-gradient-to-br from-[#090d16] via-[#102a43] to-[#0fbf5f] p-4 flex flex-col justify-between text-white">
           <div className="flex items-center justify-between text-[10px] font-bold tracking-widest uppercase">
             <span>HTML5 3D GAME</span>
             <span className="rounded-full bg-[#ff3b30]/80 px-2 py-0.5">WAVE ∞</span>
@@ -164,7 +174,7 @@ export function ProjectVisualCard({ project }: { project: ProjectRow }) {
       );
     case 'tiki-talks':
       return (
-        <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-[#064e3b] via-[#0fbf5f] to-[#c6f135] p-4 flex flex-col justify-between text-[#0d1f14]">
+        <div className="relative h-full w-full overflow-hidden bg-gradient-to-br from-[#064e3b] via-[#0fbf5f] to-[#c6f135] p-4 flex flex-col justify-between text-[#0d1f14]">
           <div className="flex items-center justify-between text-[10px] font-extrabold tracking-widest uppercase">
             <span>SCRIPT &amp; RISET</span>
             <span className="rounded-full bg-[#101114] text-white px-2 py-0.5">ON AIR</span>
@@ -180,7 +190,7 @@ export function ProjectVisualCard({ project }: { project: ProjectRow }) {
       );
     default:
       return (
-        <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-[#101114] via-[#2b3040] to-[#0061ff] p-4 flex flex-col justify-between text-white">
+        <div className="relative h-full w-full overflow-hidden bg-gradient-to-br from-[#101114] via-[#2b3040] to-[#0061ff] p-4 flex flex-col justify-between text-white">
           <span className="text-[10px] font-bold uppercase tracking-widest opacity-80">
             {project.category}
           </span>

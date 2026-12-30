@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Award, ExternalLink, Trophy } from 'lucide-react';
 import { DetailPageShell } from '../../components/portfolio/DetailPageShell';
 import { TiltSpotlightCard } from '../../components/portfolio/MotionPrimitives';
@@ -90,15 +91,22 @@ export function AchievementsDetailPage({
                     key={cat}
                     type="button"
                     onClick={() => setActiveCategory(cat)}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition cursor-pointer ${
+                    className={`relative inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition-colors cursor-pointer ${
                       active
-                        ? 'border-[#101114] bg-[#101114] text-white'
+                        ? 'border-[#101114] text-white'
                         : 'border-[#101114]/12 bg-[#fbfbfc] text-[#101114]/75 hover:border-[#101114]/35'
                     }`}
                   >
-                    <span>{isAll ? 'Semua' : cat}</span>
+                    {active ? (
+                      <motion.span
+                        layoutId="achDetailCatPill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-full bg-[#101114]"
+                      />
+                    ) : null}
+                    <span className="relative z-10">{isAll ? 'Semua' : cat}</span>
                     <span
-                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums ${
+                      className={`relative z-10 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums ${
                         active ? 'bg-white/20 text-white' : 'bg-[#e9eaee] text-[#101114]/65'
                       }`}
                     >
@@ -123,13 +131,20 @@ export function AchievementsDetailPage({
                     key={yr}
                     type="button"
                     onClick={() => setActiveYear(yr)}
-                    className={`rounded-full border px-3 py-1 text-xs font-bold transition cursor-pointer tabular-nums ${
+                    className={`relative rounded-full border px-3 py-1 text-xs font-bold transition-colors cursor-pointer tabular-nums ${
                       active
-                        ? 'border-[#0061ff] bg-[#0061ff] text-white'
+                        ? 'border-[#0061ff] text-white'
                         : 'border-[#101114]/12 bg-[#fbfbfc] text-[#101114]/75 hover:border-[#0061ff]/40'
                     }`}
                   >
-                    {isAll ? 'Semua Tahun' : yr}
+                    {active ? (
+                      <motion.span
+                        layoutId="achDetailYearPill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-full bg-[#0061ff]"
+                      />
+                    ) : null}
+                    <span className="relative z-10">{isAll ? 'Semua Tahun' : yr}</span>
                   </button>
                 );
               })}
@@ -172,7 +187,8 @@ export function AchievementsDetailPage({
           </button>
         </div>
       ) : (
-        <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+        <motion.div layout className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+          <AnimatePresence mode="popLayout">
           {filtered.map((ac, idx) => {
             const badge = inferAchievementBadge(ac.title);
             const color =
@@ -184,7 +200,15 @@ export function AchievementsDetailPage({
             const srcUrl = safeUrl(ac.source_url);
             const isOddLast = filtered.length > 1 && filtered.length % 2 === 1 && idx === filtered.length - 1;
             return (
-              <div key={ac.id} className={isOddLast ? 'md:col-span-2 h-full' : 'h-full'}>
+              <motion.div
+                key={ac.id}
+                layout
+                initial={{ opacity: 0, scale: 0.96, y: 12 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                transition={{ duration: 0.28, delay: Math.min(idx, 5) * 0.04 }}
+                className={isOddLast ? 'md:col-span-2 h-full' : 'h-full'}
+              >
                 <TiltSpotlightCard
                   immediate
                   maxTilt={4}
@@ -230,10 +254,11 @@ export function AchievementsDetailPage({
                   </div>
                 </div>
                 </TiltSpotlightCard>
-              </div>
+              </motion.div>
             );
           })}
-        </div>
+          </AnimatePresence>
+        </motion.div>
       )}
     </DetailPageShell>
   );

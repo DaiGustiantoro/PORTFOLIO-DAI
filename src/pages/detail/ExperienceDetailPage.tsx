@@ -1,6 +1,14 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
+import { motion } from 'framer-motion';
 import { ArrowRight, Award, BookOpen, Briefcase, MapPin, Wrench } from 'lucide-react';
 import { DetailPageShell } from '../../components/portfolio/DetailPageShell';
+import {
+  AnimatedCounter,
+  EASE_SMOOTH,
+  Reveal,
+  ScrollLine,
+  VIEWPORT_ONCE,
+} from '../../components/portfolio/MotionPrimitives';
 import { navigateTo } from '../../lib/router';
 import type { PortfolioBundle } from '../../lib/types';
 
@@ -22,6 +30,7 @@ export function ExperienceDetailPage({ bundle, loading = false }: ExperienceDeta
 
   const expCount = sortedExperiences.length;
   const eduCount = sortedEducation.length;
+  const expGridRef = useRef<HTMLDivElement | null>(null);
 
   return (
     <DetailPageShell
@@ -36,8 +45,8 @@ export function ExperienceDetailPage({ bundle, loading = false }: ExperienceDeta
       loading={loading}
     >
       {/* Quick Summary Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        <div className="rounded-2xl border border-[#101114]/10 bg-white p-4 shadow-xs">
+      <Reveal variant="up" className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div className="rounded-2xl border border-[#101114]/10 bg-white p-4 shadow-xs hover:-translate-y-0.5 hover:border-[#0061ff]/35 transition-all">
           <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#101114]/45">
             Total Pengalaman
           </span>
@@ -45,11 +54,11 @@ export function ExperienceDetailPage({ bundle, loading = false }: ExperienceDeta
             {loading ? (
               <span className="inline-block h-7 w-10 animate-pulse rounded-lg bg-[#101114]/10" />
             ) : (
-              expCount
+              <AnimatedCounter target={expCount} ready={!loading} />
             )}
           </div>
         </div>
-        <div className="rounded-2xl border border-[#101114]/10 bg-white p-4 shadow-xs">
+        <div className="rounded-2xl border border-[#101114]/10 bg-white p-4 shadow-xs hover:-translate-y-0.5 hover:border-[#0061ff]/35 transition-all">
           <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#101114]/45">
             Pendidikan
           </span>
@@ -57,11 +66,11 @@ export function ExperienceDetailPage({ bundle, loading = false }: ExperienceDeta
             {loading ? (
               <span className="inline-block h-7 w-10 animate-pulse rounded-lg bg-[#101114]/10" />
             ) : (
-              eduCount
+              <AnimatedCounter target={eduCount} ready={!loading} />
             )}
           </div>
         </div>
-        <div className="col-span-2 sm:col-span-1 rounded-2xl border border-[#101114]/10 bg-[#101114] text-white p-4 shadow-xs">
+        <div className="col-span-2 sm:col-span-1 rounded-2xl border border-[#101114]/10 bg-[#101114] text-white p-4 shadow-xs hover:-translate-y-0.5 transition-all">
           <span className="text-[11px] font-extrabold uppercase tracking-wider text-white/55">
             Domisili
           </span>
@@ -70,7 +79,7 @@ export function ExperienceDetailPage({ bundle, loading = false }: ExperienceDeta
             <span className="truncate">{bundle.profile.location}</span>
           </div>
         </div>
-      </div>
+      </Reveal>
 
       {/* Experiences Grid (Full-width balanced 2-column grid, zero dead side column) */}
       <section className="mt-8 space-y-4">
@@ -98,40 +107,55 @@ export function ExperienceDetailPage({ bundle, loading = false }: ExperienceDeta
             Belum ada riwayat pengalaman yang ditampilkan.
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
-            {sortedExperiences.map((ex, idx) => {
-              const isOddLast = expCount % 2 === 1 && idx === expCount - 1;
-              return (
-                <article
-                  key={ex.id}
-                  className={`flex h-full flex-col rounded-3xl border border-[#101114]/10 bg-white p-5 sm:p-6 shadow-xs hover:border-[#0061ff]/35 transition-colors ${
-                    isOddLast ? 'md:col-span-2' : ''
-                  }`}
-                >
-                  <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <h3 className="text-base sm:text-lg font-extrabold text-[#101114] leading-snug">
-                        {ex.role}
-                      </h3>
-                      <p className="text-xs sm:text-sm font-semibold text-[#101114]/65 mt-0.5">
-                        {ex.organization}
-                        {ex.location ? ` · ${ex.location}` : ''}
-                      </p>
+          <div ref={expGridRef} className="relative pl-4 sm:pl-5">
+            <span
+              aria-hidden="true"
+              className="absolute left-1 top-2 bottom-2 w-[2px] rounded-full bg-[#101114]/8"
+            />
+            <ScrollLine
+              targetRef={expGridRef}
+              axis="y"
+              className="absolute left-1 top-2 bottom-2 w-[2px] rounded-full bg-gradient-to-b from-[#0061ff] via-[#6c5cff] to-[#c6f135]"
+            />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+              {sortedExperiences.map((ex, idx) => {
+                const isOddLast = expCount % 2 === 1 && idx === expCount - 1;
+                return (
+                  <motion.article
+                    key={ex.id}
+                    initial={{ opacity: 0, y: 16 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={VIEWPORT_ONCE}
+                    transition={{ duration: 0.42, delay: Math.min(idx, 5) * 0.05, ease: EASE_SMOOTH }}
+                    className={`flex h-full flex-col rounded-3xl border border-[#101114]/10 bg-white p-5 sm:p-6 shadow-xs hover:-translate-y-0.5 hover:border-[#0061ff]/40 hover:shadow-md transition-all ${
+                      isOddLast ? 'md:col-span-2' : ''
+                    }`}
+                  >
+                    <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <h3 className="text-base sm:text-lg font-extrabold text-[#101114] leading-snug">
+                          {ex.role}
+                        </h3>
+                        <p className="text-xs sm:text-sm font-semibold text-[#101114]/65 mt-0.5">
+                          {ex.organization}
+                          {ex.location ? ` · ${ex.location}` : ''}
+                        </p>
+                      </div>
+                      <span className="self-start rounded-full bg-[#f3f3f5] px-3 py-1 text-[11px] font-extrabold text-[#101114]/75 shrink-0 whitespace-nowrap">
+                        {ex.period}
+                      </span>
                     </div>
-                    <span className="self-start rounded-full bg-[#f3f3f5] px-3 py-1 text-[11px] font-extrabold text-[#101114]/75 shrink-0 whitespace-nowrap">
-                      {ex.period}
-                    </span>
-                  </div>
-                  {ex.bullets.length > 0 ? (
-                    <ul className="mt-3.5 space-y-1.5 text-xs sm:text-sm text-[#101114]/72 leading-relaxed list-disc pl-5 flex-1">
-                      {ex.bullets.map((b, bIdx) => (
-                        <li key={bIdx}>{b}</li>
-                      ))}
-                    </ul>
-                  ) : null}
-                </article>
-              );
-            })}
+                    {ex.bullets.length > 0 ? (
+                      <ul className="mt-3.5 space-y-1.5 text-xs sm:text-sm text-[#101114]/72 leading-relaxed list-disc pl-5 flex-1">
+                        {ex.bullets.map((b, bIdx) => (
+                          <li key={bIdx}>{b}</li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </motion.article>
+                );
+              })}
+            </div>
           </div>
         )}
       </section>
@@ -205,7 +229,7 @@ export function ExperienceDetailPage({ bundle, loading = false }: ExperienceDeta
             e.preventDefault();
             navigateTo('/sertifikasi');
           }}
-          className="group flex items-center justify-between gap-3 rounded-2xl border border-[#101114]/10 bg-white p-4 shadow-xs hover:border-[#0061ff]/40 transition"
+          className="group flex items-center justify-between gap-3 rounded-2xl border border-[#101114]/10 bg-white p-4 shadow-xs hover:-translate-y-0.5 hover:border-[#0061ff]/40 hover:shadow-sm transition-all"
         >
           <div className="flex items-center gap-3 min-w-0">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#0061ff]/10 text-[#0061ff]">
@@ -229,7 +253,7 @@ export function ExperienceDetailPage({ bundle, loading = false }: ExperienceDeta
             e.preventDefault();
             navigateTo('/tools');
           }}
-          className="group flex items-center justify-between gap-3 rounded-2xl border border-[#101114]/10 bg-white p-4 shadow-xs hover:border-[#0061ff]/40 transition"
+          className="group flex items-center justify-between gap-3 rounded-2xl border border-[#101114]/10 bg-white p-4 shadow-xs hover:-translate-y-0.5 hover:border-[#0061ff]/40 hover:shadow-sm transition-all"
         >
           <div className="flex items-center gap-3 min-w-0">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#101114] text-[#c6f135]">

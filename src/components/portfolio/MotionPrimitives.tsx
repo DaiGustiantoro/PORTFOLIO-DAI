@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  AnimatePresence,
   motion,
   useInView,
   useMotionTemplate,
@@ -8,6 +9,7 @@ import {
   useSpring,
   useTransform,
 } from 'framer-motion';
+import { ArrowUp } from 'lucide-react';
 
 export const VIEWPORT_ONCE = { once: true, amount: 'some' as const };
 export const EASE_SMOOTH: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -112,7 +114,15 @@ export function TiltSpotlightCard({
 
   const spotlightBg = useMotionTemplate`radial-gradient(320px circle at ${spotX}% ${spotY}%, ${spotlightColor}, transparent 68%)`;
 
+  const isFinePointerRef = useRef<boolean | null>(null);
+
   const handleMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (isFinePointerRef.current === null) {
+      isFinePointerRef.current =
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    }
+    if (!isFinePointerRef.current) return;
     const el = ref.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
@@ -253,7 +263,7 @@ export function CursorAura({ containerRef }: { containerRef: React.RefObject<HTM
     if (!el) return;
     const fine =
       typeof window.matchMedia === 'function' &&
-      window.matchMedia('(pointer: fine)').matches;
+      window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     if (!fine) return;
 
     const onMove = (e: MouseEvent) => {
@@ -323,15 +333,30 @@ export function WordReveal({
   );
 }
 
-export function AnimatedCounter({ target, suffix = '' }: { target: number; suffix?: string }) {
+export function AnimatedCounter({
+  target,
+  suffix = '',
+  ready = true,
+}: {
+  target: number;
+  suffix?: string;
+  ready?: boolean;
+}) {
   const ref = useRef<HTMLSpanElement | null>(null);
   const inView = useInView(ref, { once: true, amount: 'some' });
   const [value, setValue] = useState(0);
 
   useEffect(() => {
-    if (!inView) return;
+    if (!inView || !ready) return;
+    const prefersReduced =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      setValue(target);
+      return;
+    }
     let rafId = 0;
-    const duration = 980;
+    const duration = 900;
     const start = performance.now();
 
     const tick = (now: number) => {
@@ -347,13 +372,80 @@ export function AnimatedCounter({ target, suffix = '' }: { target: number; suffi
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [inView, target]);
+  }, [inView, ready, target]);
 
   return (
     <span ref={ref}>
       {value}
       {suffix}
     </span>
+  );
+}
+
+/**
+ * Garis progres scroll vertikal (scaleY) atau horizontal (scaleX) ringan berbasis GPU
+ */
+export function ScrollLine({
+  targetRef,
+  axis = 'y',
+  className = '',
+}: {
+  targetRef: React.RefObject<HTMLElement | null>;
+  axis?: 'x' | 'y';
+  className?: string;
+}) {
+  const { scrollYProgress } = useScroll({
+    target: targetRef,
+    offset: ['start 85%', 'end 60%'],
+  });
+  const smooth = useSpring(scrollYProgress, {
+    stiffness: 180,
+    damping: 30,
+    restDelta: 0.001,
+  });
+
+  return (
+    <motion.span
+      aria-hidden="true"
+      style={axis === 'y' ? { scaleY: smooth } : { scaleX: smooth }}
+      className={`${axis === 'y' ? 'origin-top' : 'origin-left'} ${className}`}
+    />
+  );
+}
+
+/**
+ * Tombol mengambang Kembali ke Atas yang muncul setelah halaman digulir
+ */
+export function BackToTopButton() {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setVisible(window.scrollY > 480);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  return (
+    <AnimatePresence>
+      {visible ? (
+        <motion.button
+          type="button"
+          aria-label="Kembali ke atas"
+          title="Kembali ke atas"
+          initial={{ opacity: 0, y: 16, scale: 0.85 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: 12, scale: 0.85 }}
+          whileHover={{ y: -3, scale: 1.08 }}
+          whileTap={{ scale: 0.92 }}
+          transition={{ type: 'spring', stiffness: 360, damping: 22 }}
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          className="no-print fixed bottom-5 left-5 z-40 grid h-11 w-11 place-items-center rounded-full border border-[#101114]/15 bg-white/95 text-[#101114] shadow-[0_10px_28px_rgba(16,17,20,0.14)] backdrop-blur-md hover:border-[#0061ff] hover:text-[#0061ff] cursor-pointer"
+        >
+          <ArrowUp className="h-4 w-4" />
+        </motion.button>
+      ) : null}
+    </AnimatePresence>
   );
 }
 

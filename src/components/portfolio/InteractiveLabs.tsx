@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion, useInView } from 'framer-motion';
 import { Pause, Play, SlidersHorizontal } from 'lucide-react';
 import { TIMELINE_TRACKS, type TimelineClip } from '../../lib/portfolioContent';
 import { useSiteContent } from '../../lib/SiteContentContext';
@@ -17,7 +17,47 @@ export function ColorGradingLab() {
 
   const [presetIdx, setPresetIdx] = useState(0);
   const [split, setSplit] = useState(52);
+  const [isDragging, setIsDragging] = useState(false);
   const [brokenUrls, setBrokenUrls] = useState<Record<string, boolean>>({});
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const hasInteractedRef = useRef(false);
+  const hasNudgedRef = useRef(false);
+  const stageInView = useInView(stageRef, { once: true, amount: 0.35 });
+
+  // Intipan otomatis satu kali saat masuk viewport agar slider langsung terlihat interaktif
+  useEffect(() => {
+    if (!stageInView || hasNudgedRef.current || hasInteractedRef.current) return;
+    const prefersReduced =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    hasNudgedRef.current = true;
+    let rafId = 0;
+    const delayTimer = window.setTimeout(() => {
+      if (hasInteractedRef.current) return;
+      const start = performance.now();
+      const duration = 1150;
+      const step = (now: number) => {
+        if (hasInteractedRef.current) return;
+        const t = Math.min(1, (now - start) / duration);
+        // Smooth wave: 52 -> 34 -> 52
+        const offset = Math.sin(t * Math.PI) * -18;
+        setSplit(52 + offset);
+        if (t < 1) {
+          rafId = requestAnimationFrame(step);
+        } else {
+          setSplit(52);
+        }
+      };
+      rafId = requestAnimationFrame(step);
+    }, 320);
+
+    return () => {
+      window.clearTimeout(delayTimer);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [stageInView]);
 
   if (cfg.enabled === false) {
     return null;
@@ -92,7 +132,10 @@ export function ColorGradingLab() {
 
           <Reveal className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-5" delay={0.14} variant="flip">
             {/* Interactive Before/After Stage */}
-            <div className="lg:col-span-8 relative aspect-[16/10] w-full overflow-hidden rounded-3xl border border-[#101114]/10 bg-[#151820] select-none shadow-sm">
+            <div
+              ref={stageRef}
+              className="lg:col-span-8 relative aspect-[16/10] w-full overflow-hidden rounded-3xl border border-[#101114]/10 bg-[#151820] select-none shadow-sm"
+            >
               {/* Graded / After Full Layer */}
               <div
                 className="absolute inset-0 transition-all duration-300"
@@ -138,27 +181,57 @@ export function ColorGradingLab() {
                 )}
               </div>
 
-              {/* Divider Line + Handle */}
+              {/* Divider Line + Handle with Idle Pulse & Drag Scale */}
               <div
                 className="pointer-events-none absolute inset-y-0 w-0.5 bg-white/95 shadow-[0_0_12px_rgba(0,0,0,0.45)]"
                 style={{ left: `${split}%` }}
               >
-                <span className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 grid h-10 w-10 place-items-center rounded-full bg-white text-[#101114] shadow-lg">
-                  <SlidersHorizontal className="h-4 w-4" />
+                <span className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 grid h-10 w-10 place-items-center">
+                  {!isDragging ? (
+                    <span
+                      aria-hidden="true"
+                      className="handle-pulse-ring absolute inset-0 rounded-full border-2 border-white/80"
+                    />
+                  ) : null}
+                  <motion.span
+                    animate={{ scale: isDragging ? 1.18 : 1 }}
+                    transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+                    className="relative grid h-10 w-10 place-items-center rounded-full bg-white text-[#101114] shadow-lg"
+                  >
+                    <SlidersHorizontal className="h-4 w-4" />
+                  </motion.span>
                 </span>
               </div>
 
               {/* Corner Labels */}
-              {beforeBadgeText ? (
-                <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-black/60 px-3 py-1 text-[10px] font-extrabold tracking-widest text-white backdrop-blur-xs">
-                  {beforeBadgeText}
-                </span>
-              ) : null}
-              {preset.badge ? (
-                <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-white/90 px-3 py-1 text-[10px] font-extrabold tracking-widest text-[#101114] backdrop-blur-xs">
-                  {preset.badge}
-                </span>
-              ) : null}
+              <AnimatePresence mode="wait">
+                {beforeBadgeText ? (
+                  <motion.span
+                    key={`before-${beforeBadgeText}`}
+                    initial={{ opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.2, ease: EASE_SMOOTH }}
+                    className="pointer-events-none absolute left-3 top-3 rounded-full bg-black/60 px-3 py-1 text-[10px] font-extrabold tracking-widest text-white backdrop-blur-xs"
+                  >
+                    {beforeBadgeText}
+                  </motion.span>
+                ) : null}
+              </AnimatePresence>
+              <AnimatePresence mode="wait">
+                {preset.badge ? (
+                  <motion.span
+                    key={`after-${preset.id}-${preset.badge}`}
+                    initial={{ opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.2, ease: EASE_SMOOTH }}
+                    className="pointer-events-none absolute right-3 top-3 rounded-full bg-white/90 px-3 py-1 text-[10px] font-extrabold tracking-widest text-[#101114] backdrop-blur-xs"
+                  >
+                    {preset.badge}
+                  </motion.span>
+                ) : null}
+              </AnimatePresence>
 
               {/* Accessible Range Slider */}
               <input
@@ -166,7 +239,17 @@ export function ColorGradingLab() {
                 min={6}
                 max={94}
                 value={split}
-                onChange={(e) => setSplit(Number(e.target.value))}
+                onPointerDown={() => {
+                  hasInteractedRef.current = true;
+                  setIsDragging(true);
+                }}
+                onPointerUp={() => setIsDragging(false)}
+                onPointerCancel={() => setIsDragging(false)}
+                onBlur={() => setIsDragging(false)}
+                onChange={(e) => {
+                  hasInteractedRef.current = true;
+                  setSplit(Number(e.target.value));
+                }}
                 aria-label={
                   cfg.slider_aria_label || 'Geser perbandingan sebelum dan sesudah color grading'
                 }

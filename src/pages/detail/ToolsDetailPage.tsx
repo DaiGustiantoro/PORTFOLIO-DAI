@@ -1,7 +1,12 @@
 import { useMemo } from 'react';
+import { motion } from 'framer-motion';
 import { Layers, Wrench } from 'lucide-react';
 import { DetailPageShell } from '../../components/portfolio/DetailPageShell';
-import { TiltSpotlightCard } from '../../components/portfolio/MotionPrimitives';
+import {
+  EASE_SMOOTH,
+  TiltSpotlightCard,
+  VIEWPORT_ONCE,
+} from '../../components/portfolio/MotionPrimitives';
 import { DEFAULT_SKILL_CARDS } from '../../lib/siteContent';
 import { useSiteContent } from '../../lib/SiteContentContext';
 import { countUniqueTools, parseSkillItems } from '../../lib/statsHelpers';
@@ -79,9 +84,13 @@ export function ToolsDetailPage({ bundle, loading = false }: ToolsDetailPageProp
                 sortedGroups.length % 2 === 1 &&
                 gIdx === sortedGroups.length - 1;
               return (
-                <div
+                <motion.div
                   key={grp.id}
-                  className={`flex h-full flex-col rounded-3xl border border-[#101114]/10 bg-white p-5 sm:p-6 shadow-xs space-y-3 ${
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={VIEWPORT_ONCE}
+                  transition={{ duration: 0.4, delay: Math.min(gIdx, 4) * 0.06, ease: EASE_SMOOTH }}
+                  className={`flex h-full flex-col rounded-3xl border border-[#101114]/10 bg-white p-5 sm:p-6 shadow-xs space-y-3 hover:-translate-y-0.5 hover:border-[#0061ff]/35 hover:shadow-md transition-all ${
                     isOddLast ? 'md:col-span-2' : ''
                   }`}
                 >
@@ -93,15 +102,17 @@ export function ToolsDetailPage({ bundle, loading = false }: ToolsDetailPageProp
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {items.map((item, idx) => (
-                      <span
+                      <motion.span
                         key={`${grp.id}-${idx}`}
-                        className="rounded-full border border-[#101114]/10 bg-[#fbfbfc] px-3 py-1.5 text-xs font-bold text-[#101114]/80"
+                        whileHover={{ y: -2, scale: 1.04 }}
+                        transition={{ type: 'spring', stiffness: 400, damping: 22 }}
+                        className="rounded-full border border-[#101114]/10 bg-[#fbfbfc] px-3 py-1.5 text-xs font-bold text-[#101114]/80 hover:border-[#0061ff]/40 hover:text-[#0061ff] transition-colors cursor-default"
                       >
                         {item}
-                      </span>
+                      </motion.span>
                     ))}
                   </div>
-                </div>
+                </motion.div>
               );
             })}
           </div>
@@ -140,12 +151,19 @@ export function ToolsDetailPage({ bundle, loading = false }: ToolsDetailPageProp
             const toolChips = parseSkillItems(card.tools);
             const isFokus = card.tools_label === 'Fokus';
             return (
-              <TiltSpotlightCard
+              <motion.div
                 key={card.id || `${card.title}-${cIdx}`}
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={VIEWPORT_ONCE}
+                transition={{ duration: 0.42, delay: Math.min(cIdx, 5) * 0.05, ease: EASE_SMOOTH }}
+                className="h-full"
+              >
+              <TiltSpotlightCard
                 immediate
                 maxTilt={4}
                 spotlightColor={`${accent}20`}
-                className="w-full h-full rounded-3xl border border-[#101114]/10 bg-white p-5 sm:p-6 shadow-xs flex flex-col"
+                className="group w-full h-full rounded-3xl border border-[#101114]/10 bg-white p-5 sm:p-6 shadow-xs flex flex-col hover:border-[#0061ff]/35 transition-colors"
               >
                 <div className="flex h-full flex-col justify-between gap-4">
                   <div className="space-y-3">
@@ -155,7 +173,7 @@ export function ToolsDetailPage({ bundle, loading = false }: ToolsDetailPageProp
                         style={{ background: accent }}
                       />
                       <span
-                        className="rounded-full px-2.5 py-0.5 text-[11px] font-extrabold tracking-tight"
+                        className="badge-shimmer rounded-full px-2.5 py-0.5 text-[11px] font-extrabold tracking-tight"
                         style={{
                           background: `${accent}18`,
                           color: accent,
@@ -180,12 +198,14 @@ export function ToolsDetailPage({ bundle, loading = false }: ToolsDetailPageProp
                       ) : (
                         <div className="flex flex-wrap gap-1.5">
                           {toolChips.map((tool, tIdx) => (
-                            <span
+                            <motion.span
                               key={`${tool}-${tIdx}`}
-                              className="rounded-full border border-[#101114]/10 bg-[#fbfbfc] px-2.5 py-0.5 text-[11px] font-bold text-[#101114]/80"
+                              whileHover={{ y: -2, scale: 1.04 }}
+                              transition={{ type: 'spring', stiffness: 400, damping: 22 }}
+                              className="rounded-full border border-[#101114]/10 bg-[#fbfbfc] px-2.5 py-0.5 text-[11px] font-bold text-[#101114]/80 hover:border-[#0061ff]/35 hover:text-[#0061ff] transition-colors cursor-default"
                             >
                               {tool}
-                            </span>
+                            </motion.span>
                           ))}
                         </div>
                       )}
@@ -202,6 +222,7 @@ export function ToolsDetailPage({ bundle, loading = false }: ToolsDetailPageProp
                   </div>
                 </div>
               </TiltSpotlightCard>
+              </motion.div>
             );
           })}
         </div>

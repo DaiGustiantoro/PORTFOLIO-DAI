@@ -17,7 +17,7 @@ import { navigateTo, type AppRoute } from '../../lib/router';
 import { useSiteContent } from '../../lib/SiteContentContext';
 import { safeUrl } from '../../lib/supabase';
 import type { PortfolioBundle } from '../../lib/types';
-import { EASE_SMOOTH, SectionLabel } from './MotionPrimitives';
+import { BackToTopButton, EASE_SMOOTH, Reveal, SectionLabel } from './MotionPrimitives';
 
 interface DetailPageShellProps {
   bundle: PortfolioBundle;
@@ -224,13 +224,20 @@ export function DetailPageShell({
                   key={item.route}
                   type="button"
                   onClick={() => navigateTo(item.route)}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
+                  className={`relative rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
                     isActive
-                      ? 'bg-[#101114] text-white'
+                      ? 'text-white'
                       : 'text-[#101114]/70 hover:bg-[#f3f3f5] hover:text-[#101114]'
                   }`}
                 >
-                  {item.label}
+                  {isActive ? (
+                    <motion.span
+                      layoutId="detailActiveNavPill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-full bg-[#101114]"
+                    />
+                  ) : null}
+                  <span className="relative z-10">{item.label}</span>
                 </button>
               );
             })}
@@ -328,13 +335,23 @@ export function DetailPageShell({
 
           <div className="mt-6">
             <SectionLabel num={sectionNum} tag={sectionTag} />
-            <h1 className="mt-3 text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.08] max-w-4xl">
+            <motion.h1
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, delay: 0.05, ease: EASE_SMOOTH }}
+              className="mt-3 text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.08] max-w-4xl"
+            >
               {titlePrefix}{' '}
               <span className="text-[#0061ff]">{titleHighlight}</span>
-            </h1>
-            <p className="mt-3 text-sm sm:text-base text-[#101114]/65 leading-relaxed max-w-2xl">
+            </motion.h1>
+            <motion.p
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, delay: 0.12, ease: EASE_SMOOTH }}
+              className="mt-3 text-sm sm:text-base text-[#101114]/65 leading-relaxed max-w-2xl"
+            >
               {description}
-            </p>
+            </motion.p>
           </div>
 
           {/* Page Body */}
@@ -344,7 +361,7 @@ export function DetailPageShell({
 
       {/* Shared Footer */}
       <footer className="no-print border-t border-[#101114]/8 bg-white">
-        <div className="mx-auto max-w-6xl px-5 sm:px-6 py-10 flex flex-col gap-5">
+        <Reveal variant="up" className="mx-auto max-w-6xl px-5 sm:px-6 py-10 flex flex-col gap-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <button
               type="button"
@@ -425,7 +442,7 @@ export function DetailPageShell({
                     target={s.href.startsWith('mailto:') ? undefined : '_blank'}
                     rel={s.href.startsWith('mailto:') ? undefined : 'noopener noreferrer'}
                     title={s.handle ? `${s.platform} (${s.handle})` : s.platform}
-                    className="inline-flex items-center gap-1.5 font-bold text-[#101114]/75 hover:text-[#0061ff]"
+                    className="inline-flex items-center gap-1.5 font-bold text-[#101114]/75 hover:text-[#0061ff] hover:-translate-y-0.5 transition-all"
                   >
                     {s.imageUrl ? (
                       <img src={s.imageUrl} alt="" className="h-3.5 w-3.5 object-contain" />
@@ -442,8 +459,10 @@ export function DetailPageShell({
               </div>
             ) : null}
           </div>
-        </div>
+        </Reveal>
       </footer>
+
+      <BackToTopButton />
     </div>
   );
 }

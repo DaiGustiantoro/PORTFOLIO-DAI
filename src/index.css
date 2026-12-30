@@ -80,6 +80,26 @@ body {
   }
 }
 
+@keyframes handlePulseRing {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.85);
+    opacity: 0;
+  }
+}
+
+@keyframes badgeShimmer {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
 .animate-marquee {
   animation: marqueeScroll 30s linear infinite;
 }
@@ -105,12 +125,53 @@ body {
   animation: statusPulse 2s ease-in-out infinite;
 }
 
+.handle-pulse-ring {
+  animation: handlePulseRing 2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.badge-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.badge-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 55%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.55),
+    transparent
+  );
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+}
+
+.group:hover .badge-shimmer::after,
+.badge-shimmer:hover::after {
+  animation: badgeShimmer 0.85s ease-out;
+}
+
+.hero-subtle-grid {
+  background-image:
+    linear-gradient(to right, rgba(16, 17, 20, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(16, 17, 20, 0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 75% 65% at 50% 42%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 42%, #000 35%, transparent 100%);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-marquee,
   .animate-marquee-reverse,
   .ambient-orb-1,
   .ambient-orb-2,
-  .status-dot-pulse {
+  .status-dot-pulse,
+  .handle-pulse-ring,
+  .group:hover .badge-shimmer::after,
+  .badge-shimmer:hover::after {
     animation: none !important;
   }
 }

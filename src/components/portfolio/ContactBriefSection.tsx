@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
   ArrowRight,
@@ -25,7 +26,7 @@ import { renderPresetIcon } from '../../lib/iconRegistry';
 import { useSiteContent } from '../../lib/SiteContentContext';
 import { safeEmailHref, safeUrl } from '../../lib/supabase';
 import type { PortfolioBundle } from '../../lib/types';
-import { Reveal, SectionLabel } from './MotionPrimitives';
+import { EASE_SMOOTH, Reveal, SectionLabel } from './MotionPrimitives';
 
 interface ContactBriefSectionProps {
   bundle: PortfolioBundle;
@@ -703,16 +704,23 @@ export function ContactBriefSection({ bundle, notify }: ContactBriefSectionProps
                     role="tab"
                     aria-selected={active}
                     onClick={() => setCurrentStep(idx)}
-                    className={`flex items-center gap-3 rounded-2xl border px-3.5 py-3 text-left transition cursor-pointer ${
+                    className={`relative flex items-center gap-3 rounded-2xl border px-3.5 py-3 text-left transition-colors cursor-pointer ${
                       active
-                        ? 'border-[#101114] bg-[#101114] text-white shadow-sm'
+                        ? 'border-[#101114] text-white shadow-sm'
                         : hasError
                           ? 'border-[#c62828]/60 bg-[#fff5f5] text-[#c62828]'
                           : 'border-[#101114]/12 bg-[#fbfbfc] text-[#101114]/75 hover:border-[#101114]/35'
                     }`}
                   >
+                    {active ? (
+                      <motion.span
+                        layoutId="contactStepActiveBg"
+                        transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                        className="absolute inset-0 rounded-2xl bg-[#101114]"
+                      />
+                    ) : null}
                     <span
-                      className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${
+                      className={`relative z-10 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${
                         active
                           ? 'bg-[#c6f135] text-[#142006]'
                           : hasError
@@ -728,7 +736,7 @@ export function ContactBriefSection({ bundle, notify }: ContactBriefSectionProps
                         idx + 1
                       )}
                     </span>
-                    <div className="min-w-0 flex-1">
+                    <div className="relative z-10 min-w-0 flex-1">
                       <div
                         className={`text-[10px] font-bold uppercase tracking-wider ${
                           active ? 'text-white/60' : 'text-[#101114]/45'
@@ -748,9 +756,17 @@ export function ContactBriefSection({ bundle, notify }: ContactBriefSectionProps
             <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               {/* Left: Step Form Content */}
               <div className="lg:col-span-7 space-y-5">
+                <AnimatePresence mode="wait" initial={false}>
                 {/* STEP 1: Kebutuhan & Scope */}
                 {currentStep === 0 ? (
-                  <div className="space-y-5">
+                  <motion.div
+                    key="contact-step-0"
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 10 }}
+                    transition={{ duration: 0.22, ease: EASE_SMOOTH }}
+                    className="space-y-5"
+                  >
                     {/* 1. Keperluan (Default: Proyek Freelance) */}
                     <fieldset>
                       <legend className="block text-xs font-extrabold uppercase tracking-wider text-[#101114]/75 mb-2">
@@ -766,22 +782,38 @@ export function ContactBriefSection({ bundle, notify }: ContactBriefSectionProps
                               role="radio"
                               aria-checked={active}
                               onClick={() => handleSelectKeperluan(opt)}
-                              className={`rounded-full border px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+                              className={`relative rounded-full border px-3.5 py-2 text-xs font-bold transition-colors cursor-pointer ${
                                 active
-                                  ? 'border-[#101114] bg-[#101114] text-white shadow-xs'
+                                  ? 'border-[#101114] text-white shadow-xs'
                                   : 'border-[#101114]/15 bg-[#fbfbfc] text-[#101114]/80 hover:border-[#101114]/40'
                               }`}
                             >
-                              {opt}
+                              {active ? (
+                                <motion.span
+                                  layoutId="contactKeperluanPill"
+                                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                                  className="absolute inset-0 rounded-full bg-[#101114]"
+                                />
+                              ) : null}
+                              <span className="relative z-10">{opt}</span>
                             </button>
                           );
                         })}
                       </div>
-                      {!isFreelance ? (
-                        <p className="mt-2 text-xs text-[#0044b3] bg-[#eef4ff] border border-[#0061ff]/15 rounded-xl px-3 py-2">
-                          Mode santai aktif: layanan, judul proyek, dan budget jadi opsional. Kamu bisa langsung isi yang relevan atau lompat ke Langkah 3.
-                        </p>
-                      ) : null}
+                      <AnimatePresence initial={false}>
+                        {!isFreelance ? (
+                          <motion.p
+                            key="relaxed-mode-hint"
+                            initial={{ opacity: 0, height: 0, marginTop: 0 }}
+                            animate={{ opacity: 1, height: 'auto', marginTop: 8 }}
+                            exit={{ opacity: 0, height: 0, marginTop: 0 }}
+                            transition={{ duration: 0.22, ease: EASE_SMOOTH }}
+                            className="overflow-hidden text-xs text-[#0044b3] bg-[#eef4ff] border border-[#0061ff]/15 rounded-xl px-3 py-2"
+                          >
+                            Mode santai aktif: layanan, judul proyek, dan budget jadi opsional. Kamu bisa langsung isi yang relevan atau lompat ke Langkah 3.
+                          </motion.p>
+                        ) : null}
+                      </AnimatePresence>
                     </fieldset>
 
                     {/* 2. Layanan yang Dibutuhkan (multi-select + Lainnya) */}
@@ -827,21 +859,28 @@ export function ContactBriefSection({ bundle, notify }: ContactBriefSectionProps
                           );
                         })}
                       </div>
-                      {hasAnyOtherService ? (
-                        <input
-                          type="text"
-                          value={serviceOther}
-                          onChange={(e) => {
-                            setServiceOther(e.target.value);
-                            clearError('services');
-                          }}
-                          placeholder={sanitizePublicContactCopy(
-                            labels.service_other_placeholder,
-                            'Sebutin layanan lainnya...'
-                          )}
-                          className="mt-2.5 w-full rounded-xl border border-[#101114]/15 bg-[#fbfbfc] px-3.5 py-2.5 text-sm outline-none focus:border-[#0061ff]"
-                        />
-                      ) : null}
+                      <AnimatePresence initial={false}>
+                        {hasAnyOtherService ? (
+                          <motion.input
+                            key="other-service-input"
+                            initial={{ opacity: 0, y: -6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -6 }}
+                            transition={{ duration: 0.18, ease: EASE_SMOOTH }}
+                            type="text"
+                            value={serviceOther}
+                            onChange={(e) => {
+                              setServiceOther(e.target.value);
+                              clearError('services');
+                            }}
+                            placeholder={sanitizePublicContactCopy(
+                              labels.service_other_placeholder,
+                              'Sebutin layanan lainnya...'
+                            )}
+                            className="mt-2.5 w-full rounded-xl border border-[#101114]/15 bg-[#fbfbfc] px-3.5 py-2.5 text-sm outline-none focus:border-[#0061ff] focus:ring-2 focus:ring-[#0061ff]/15 transition"
+                          />
+                        ) : null}
+                      </AnimatePresence>
                       {errors.services ? (
                         <p className="mt-1.5 text-xs font-bold text-[#c62828]">
                           {errors.services}
@@ -913,18 +952,25 @@ export function ContactBriefSection({ bundle, notify }: ContactBriefSectionProps
                           );
                         })}
                       </div>
-                      {hasAnyOtherDeliverable ? (
-                        <input
-                          type="text"
-                          value={deliverableOther}
-                          onChange={(e) => setDeliverableOther(e.target.value)}
-                          placeholder={sanitizePublicContactCopy(
-                            labels.deliverable_other_placeholder,
-                            'Sebutin output lainnya...'
-                          )}
-                          className="mt-2.5 w-full rounded-xl border border-[#101114]/15 bg-[#fbfbfc] px-3.5 py-2.5 text-sm outline-none focus:border-[#0061ff]"
-                        />
-                      ) : null}
+                      <AnimatePresence initial={false}>
+                        {hasAnyOtherDeliverable ? (
+                          <motion.input
+                            key="other-deliverable-input"
+                            initial={{ opacity: 0, y: -6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -6 }}
+                            transition={{ duration: 0.18, ease: EASE_SMOOTH }}
+                            type="text"
+                            value={deliverableOther}
+                            onChange={(e) => setDeliverableOther(e.target.value)}
+                            placeholder={sanitizePublicContactCopy(
+                              labels.deliverable_other_placeholder,
+                              'Sebutin output lainnya...'
+                            )}
+                            className="mt-2.5 w-full rounded-xl border border-[#101114]/15 bg-[#fbfbfc] px-3.5 py-2.5 text-sm outline-none focus:border-[#0061ff] focus:ring-2 focus:ring-[#0061ff]/15 transition"
+                          />
+                        ) : null}
+                      </AnimatePresence>
                     </fieldset>
 
                     {/* 5. Perkiraan Jumlah / Durasi */}
@@ -947,15 +993,19 @@ export function ContactBriefSection({ bundle, notify }: ContactBriefSectionProps
                           labels.volume_placeholder,
                           'Contoh: 5 slide carousel IG, video 60 detik, atau 1 aset 3D'
                         )}
-                        className="w-full rounded-xl border border-[#101114]/15 bg-[#fbfbfc] px-3.5 py-2.5 text-sm outline-none focus:border-[#0061ff]"
+                        className="w-full rounded-xl border border-[#101114]/15 bg-[#fbfbfc] px-3.5 py-2.5 text-sm outline-none focus:border-[#0061ff] focus:ring-2 focus:ring-[#0061ff]/15 transition"
                       />
                     </div>
-                  </div>
-                ) : null}
-
-                {/* STEP 2: Budget & Timeline */}
-                {currentStep === 1 ? (
-                  <div className="space-y-5">
+                  </motion.div>
+                ) : currentStep === 1 ? (
+                  <motion.div
+                    key="contact-step-1"
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 10 }}
+                    transition={{ duration: 0.22, ease: EASE_SMOOTH }}
+                    className="space-y-5"
+                  >
                     {!isFreelance ? (
                       <p className="text-xs text-[#0044b3] bg-[#eef4ff] border border-[#0061ff]/15 rounded-xl px-3.5 py-2.5">
                         Opsional buat keperluan non-proyek — isi aja yang memang relevan buat obrolan kita.
@@ -1102,12 +1152,16 @@ export function ContactBriefSection({ bundle, notify }: ContactBriefSectionProps
                         })}
                       </div>
                     </fieldset>
-                  </div>
-                ) : null}
-
-                {/* STEP 3: Detail & Kontak */}
-                {currentStep === 2 ? (
-                  <div className="space-y-4">
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="contact-step-2"
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 10 }}
+                    transition={{ duration: 0.22, ease: EASE_SMOOTH }}
+                    className="space-y-4"
+                  >
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       {/* 11. Nama kamu */}
                       <div>
@@ -1299,8 +1353,9 @@ export function ContactBriefSection({ bundle, notify }: ContactBriefSectionProps
                         className="w-full rounded-xl border border-[#101114]/15 bg-[#fbfbfc] px-3.5 py-2.5 text-sm outline-none focus:border-[#0061ff]"
                       />
                     </div>
-                  </div>
-                ) : null}
+                  </motion.div>
+                )}
+                </AnimatePresence>
 
                 {/* Step Navigation Bar */}
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#101114]/10">
@@ -1369,9 +1424,9 @@ export function ContactBriefSection({ bundle, notify }: ContactBriefSectionProps
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={handleSendWhatsapp}
-                    className="flex w-full items-center justify-center gap-2 rounded-full bg-[#0fbf5f] px-5 py-3 text-sm font-extrabold text-white shadow-sm hover:brightness-105 active:scale-[0.98] transition"
+                    className="group flex w-full items-center justify-center gap-2 rounded-full bg-[#0fbf5f] px-5 py-3 text-sm font-extrabold text-white shadow-sm hover:brightness-105 hover:-translate-y-0.5 active:scale-[0.97] transition-all"
                   >
-                    <MessageCircle className="h-4 w-4" />
+                    <Send className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                     {sanitizePublicContactCopy(cfg.send_wa_label, 'Kirim via WhatsApp')}
                   </a>
 
