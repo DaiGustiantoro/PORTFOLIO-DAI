@@ -325,7 +325,7 @@ export function AchievementsTab({
         <div>
           <h2 className="text-lg font-extrabold tracking-tight">Pencapaian &amp; Sertifikasi</h2>
           <p className="text-xs text-[#101114]/55">
-            Hanya item berstatus <b>Published</b> yang tampil di halaman depan dan CV Formal A4.
+            Hanya item berstatus <b>Published</b> yang tampil di halaman depan dan CV.
           </p>
         </div>
         <button
@@ -523,7 +523,7 @@ export function AchievementsTab({
       <AdminModal
         open={Boolean(editing)}
         title={editing?.id ? 'Edit Pencapaian' : 'Tambah Pencapaian / Sertifikasi'}
-        subtitle="Hanya item berstatus Published yang tampil di halaman depan & CV Formal A4."
+        subtitle="Hanya item berstatus Published yang tampil di halaman depan & CV."
         onClose={() => setEditing(null)}
         onSubmit={handleSave}
         busy={busy}

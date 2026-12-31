@@ -569,7 +569,7 @@ export const DEFAULT_SITE_CONTENT: SiteContentMap = {
   global_nav: {
     document_title: "Da'i Gustiantoro — Portofolio Kreatif & Teknologi",
     nav_links: DEFAULT_NAV_LINKS,
-    cv_button_label: 'CV Formal',
+    cv_button_label: 'CV',
     mobile_menu_aria_label: 'Buka menu navigasi',
     brand_initial: '',
     brand_bg_color: '#101114',
@@ -592,7 +592,7 @@ export const DEFAULT_SITE_CONTENT: SiteContentMap = {
       'dan Koordinator Content Creator UKM INTERMEDIA 2025/2026.',
     cta_primary_label: 'Lihat Karya Pilihan',
     cta_primary_href: '#karya',
-    cta_cv_label: 'Unduh CV Formal',
+    cta_cv_label: 'Unduh CV',
     cta_secondary_label: 'Hubungi Aku',
     cta_secondary_href: '#kontak',
     meta_certification_label: 'BNSP 3D Animation Certified',
@@ -901,7 +901,7 @@ export const DEFAULT_SITE_CONTENT: SiteContentMap = {
       heading_highlight: 'prestasi nyata.',
       heading_suffix: '',
       description:
-        'Sertifikasi resmi dan penghargaan kompetisi yang otomatis terhubung ke CV Formal.',
+        'Sertifikasi resmi dan penghargaan kompetisi yang otomatis terhubung ke CV.',
     },
     pencapaian_source_label: 'Lihat bukti / sumber',
     pencapaian_empty_text: 'Belum ada pencapaian yang dipublikasikan.',
@@ -1006,7 +1006,7 @@ export const DEFAULT_SITE_CONTENT: SiteContentMap = {
     },
     extra_paragraphs: [],
     photo_url: null,
-    cv_button_label: 'Preview & Unduh CV Formal',
+    cv_button_label: 'Preview & Unduh CV',
     copy_profile_label: 'Salin Profil Singkat',
     profile_field_labels: {
       nickname: 'Nama panggilan',
@@ -1221,12 +1221,12 @@ export const DEFAULT_SITE_CONTENT: SiteContentMap = {
     note_text: '',
     show_back_to_top: false,
     back_to_top_label: 'Kembali ke atas',
-    project_modal_cv_label: 'Lihat di CV Formal',
+    project_modal_cv_label: 'Lihat di CV',
     project_modal_open_label: 'Buka Karya',
     project_modal_close_label: 'Tutup',
-    cv_modal_title: 'CV Formal Otomatis (A4 Hitam-Putih ATS)',
+    cv_modal_title: 'CV',
     cv_modal_subtitle:
-      'Header rata kiri · Sinkron langsung dengan data Supabase & tab CV Formal /admin',
+      '1 halaman ringkas · Sinkron langsung dengan data Supabase & tab CV /admin',
   },
 };
 

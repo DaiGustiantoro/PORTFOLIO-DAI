@@ -133,34 +133,39 @@ export function downloadFormalCvDoc(bundle: PortfolioBundle): void {
         )
       : '';
 
-  const html = `<!doctype html>
+  const docHtml = `<!doctype html>
 <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" lang="${cv.lang}">
 <head>
   <meta charset="utf-8" />
   <title>CV - ${esc(cv.fullName)}</title>
   <style>
-    @page { size: A4; margin: 14mm 16mm; }
-    body { font-family: ${cv.fontFamily}; font-size: ${cv.fontSize}; color: #000; background: #fff; line-height: 1.4; text-align: left; }
+    @page { size: A4; margin: 12mm 14mm; }
+    body { font-family: ${cv.fontFamily}; font-size: 9.5pt; color: #0f172a; background: #fff; line-height: 1.38; text-align: left; }
   </style>
 </head>
 <body>
-  <div style="border-bottom:1.5px solid #000;padding-bottom:8px;margin-bottom:12px;text-align:left;">
-    <h1 style="font-size:19pt;margin:0;text-align:left;">${esc(cv.fullName)}</h1>
-    ${cv.headline ? `<p style="margin:3px 0 5px 0;font-size:11pt;text-align:left;">${esc(cv.headline)}</p>` : ''}
-    ${contactItems ? `<p style="margin:0;font-size:9pt;text-align:left;">${contactItems}</p>` : ''}
-    ${cv.academicLine ? `<p style="margin:2px 0 0 0;font-size:9pt;text-align:left;">${esc(cv.academicLine)}</p>` : ''}
+  <div style="border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:10px;text-align:left;">
+    <h1 style="font-size:18pt;margin:0;color:#0f172a;text-align:left;">${esc(cv.fullName)}</h1>
+    ${cv.rolePill ? `<p style="margin:3px 0 4px 0;font-size:10pt;color:#0050d8;font-weight:bold;text-align:left;">${esc(cv.rolePill)}</p>` : ''}
+    ${contactItems ? `<p style="margin:0;font-size:8.5pt;color:#334155;text-align:left;">${contactItems}</p>` : ''}
+    ${cv.academicLine ? `<p style="margin:2px 0 0 0;font-size:8.5pt;color:#64748b;text-align:left;">${esc(cv.academicLine)}</p>` : ''}
   </div>
   ${cv.sections.summary && cv.summary ? section(cv.labels.summary, `<p style="margin:0;text-align:left;">${esc(cv.summary)}</p>`) : ''}
   ${eduHtml}${expHtml}${projHtml}${skillHtml}${achHtml}
+  ${
+    cv.sections.activities && cv.activitiesSummary
+      ? section(cv.labels.activities, `<p style="margin:0;text-align:left;">${esc(cv.activitiesSummary)}</p>`)
+      : ''
+  }
 </body>
 </html>`;
 
-  const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
+  const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   const slug = cv.fullName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'cv';
   a.href = url;
-  a.download = `CV-Formal-${slug}.doc`;
+  a.download = `CV-${slug}.doc`;
   document.body.appendChild(a);
   a.click();
   a.remove();

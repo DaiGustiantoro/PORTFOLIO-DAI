@@ -1,9 +1,9 @@
 import React from 'react';
 
 export const inputClass =
-  'w-full rounded-xl border border-[#101114]/15 bg-[#fbfbfc] px-3.5 py-2.5 text-sm text-[#101114] outline-none transition focus:border-[#0061ff] focus:bg-white focus:ring-2 focus:ring-[#0061ff]/15';
+  'w-full min-w-0 rounded-xl border border-[#101114]/15 bg-[#fbfbfc] px-3.5 py-2.5 text-sm text-[#101114] outline-none transition focus:border-[#0061ff] focus:bg-white focus:ring-2 focus:ring-[#0061ff]/15';
 
-export const labelClass = 'block text-xs font-bold uppercase tracking-wider text-[#101114]/60 mb-1.5';
+export const labelClass = 'block text-xs font-bold uppercase tracking-wider leading-tight break-words text-[#101114]/60 mb-1.5';
 
 export const btnPrimary =
   'inline-flex items-center justify-center gap-2 rounded-full bg-[#0061ff] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#0050d6] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer';
@@ -33,10 +33,10 @@ export function Field({
   children: React.ReactNode;
 }) {
   return (
-    <div>
+    <div className="min-w-0">
       <label className={labelClass}>{label}</label>
       {children}
-      {hint ? <p className="mt-1 text-xs text-[#101114]/50">{hint}</p> : null}
+      {hint ? <p className="mt-1 text-xs text-[#101114]/50 leading-snug">{hint}</p> : null}
     </div>
   );
 }

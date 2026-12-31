@@ -263,7 +263,7 @@ export function ProfileTab({
             />
           </Field>
           <div className="md:col-span-2">
-            <Field label="Ringkasan Profil / Bio (juga dipakai di CV Formal)">
+            <Field label="Ringkasan Profil / Bio (juga dipakai di CV)">
               <textarea
                 rows={4}
                 value={form.summary}

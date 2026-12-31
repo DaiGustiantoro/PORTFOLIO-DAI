@@ -124,7 +124,7 @@ export function GlobalNavSubTab({
               ))}
           </div>
           <span className="rounded-full bg-[#101114] px-3.5 py-1.5 text-xs font-bold text-white">
-            {draft.cv_button_label || 'CV Formal'}
+            {draft.cv_button_label || 'CV'}
           </span>
         </div>
       </div>
@@ -165,7 +165,7 @@ export function GlobalNavSubTab({
                 type="text"
                 value={draft.cv_button_label}
                 onChange={(e) => setDraft({ ...draft, cv_button_label: e.target.value })}
-                placeholder="CV Formal"
+                placeholder="CV"
                 className={inputClass}
               />
             </Field>

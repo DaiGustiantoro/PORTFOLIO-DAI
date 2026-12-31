@@ -390,7 +390,7 @@ export function toIframeSyncPayload(bundle: PortfolioBundle) {
 /** Upload gambar ke Storage bucket publik `portfolio-media` dengan validasi tipe & ukuran */
 export async function uploadPortfolioImage(
   file: File,
-  folder: 'profile' | 'projects'
+  folder: 'profile' | 'projects' | 'cv'
 ): Promise<string> {
   const valid = isValidImageFile(file);
   if (!valid.ok) {

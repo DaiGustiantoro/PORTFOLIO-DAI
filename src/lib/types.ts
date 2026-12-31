@@ -9,6 +9,10 @@ export interface CvSectionsVisibility {
   projects: boolean;
   skills: boolean;
   achievements: boolean;
+  organizations?: boolean;
+  certifications?: boolean;
+  activities?: boolean;
+  social_links?: boolean;
 }
 
 export interface CvSettings {
@@ -26,6 +30,15 @@ export interface CvSettings {
   language: CvLanguage;
   show_academic_meta: boolean;
   show_photo: boolean;
+  // Dedicated CV photo & editorial controls (optional for legacy JSONB rows)
+  photo_url?: string | null;
+  role_pill?: string;
+  activities_summary?: string;
+  max_experiences?: number;
+  max_projects?: number;
+  max_certifications?: number;
+  max_awards?: number;
+  max_organizations?: number;
   // Section visibility
   sections: CvSectionsVisibility;
   // Checklist filtering (null = include all items)

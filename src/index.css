@@ -176,28 +176,43 @@ body {
   }
 }
 
-/* ==================== FORMAL CV A4 SHEET ==================== */
+/* ==================== CV 1-PAGE SHEET ==================== */
 .cv-paper-sheet {
+  --cv-font-scale: 1;
+  --cv-space-scale: 1;
+  --cv-line-height: 1.38;
+  --cv-pad-y: 8mm;
+  --cv-pad-x: 9.5mm;
+  display: flex;
+  flex-direction: column;
   background: #ffffff !important;
-  color: #000000 !important;
-  width: 100%;
+  color: #0f172a !important;
+  width: 210mm;
+  height: 297mm;
   max-width: 210mm;
-  min-height: 297mm;
+  max-height: 297mm;
   margin: 0 auto;
-  padding: 16mm 18mm;
+  padding: var(--cv-pad-y) var(--cv-pad-x);
+  line-height: var(--cv-line-height);
   box-sizing: border-box;
-  line-height: 1.42;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  box-shadow: 0 18px 46px rgba(15, 23, 42, 0.12);
   text-align: left;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 
 .cv-paper-sheet *,
 .cv-paper-sheet *::before,
 .cv-paper-sheet *::after {
   box-sizing: border-box;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 
 .cv-paper-sheet a {
-  color: #000000;
   text-decoration: none;
 }
 
@@ -206,30 +221,163 @@ body {
   page-break-inside: avoid;
 }
 
+/* Skala tipografi & jarak proporsional via CSS custom properties */
+.cv-paper-sheet .cv-text-name {
+  font-size: calc(20pt * var(--cv-font-scale));
+  line-height: 1.04;
+}
+
+.cv-paper-sheet .cv-text-name-photo {
+  font-size: calc(18.5pt * var(--cv-font-scale));
+  line-height: 1.05;
+}
+
+.cv-paper-sheet .cv-text-stat-val {
+  font-size: calc(11.5pt * var(--cv-font-scale));
+  line-height: 1;
+}
+
+.cv-paper-sheet .cv-text-stat-label {
+  font-size: calc(6.2pt * var(--cv-font-scale));
+  line-height: 1.1;
+}
+
+.cv-paper-sheet .cv-text-heading-right {
+  font-size: calc(8pt * var(--cv-font-scale));
+  line-height: 1.2;
+}
+
+.cv-paper-sheet .cv-text-heading-left {
+  font-size: calc(7.2pt * var(--cv-font-scale));
+  line-height: 1.2;
+}
+
+.cv-paper-sheet .cv-text-item-title {
+  font-size: calc(7.5pt * var(--cv-font-scale));
+  line-height: 1.26;
+}
+
+.cv-paper-sheet .cv-text-body {
+  font-size: calc(7.1pt * var(--cv-font-scale));
+  line-height: var(--cv-line-height);
+}
+
+.cv-paper-sheet .cv-text-sub {
+  font-size: calc(6.8pt * var(--cv-font-scale));
+  line-height: var(--cv-line-height);
+}
+
+.cv-paper-sheet .cv-text-meta {
+  font-size: calc(6.4pt * var(--cv-font-scale));
+  line-height: 1.3;
+}
+
+.cv-paper-sheet .cv-text-chip {
+  font-size: calc(6.1pt * var(--cv-font-scale));
+  line-height: 1.2;
+}
+
+.cv-paper-sheet .cv-text-badge {
+  font-size: calc(6.1pt * var(--cv-font-scale));
+  line-height: 1.2;
+}
+
+.cv-paper-sheet .cv-text-footer {
+  font-size: calc(6.2pt * var(--cv-font-scale));
+  line-height: 1.2;
+}
+
+.cv-paper-sheet .cv-header-pad {
+  padding-bottom: calc(10px * var(--cv-space-scale));
+  margin-bottom: calc(10px * var(--cv-space-scale));
+}
+
+.cv-paper-sheet .cv-body-gap {
+  gap: calc(12px * var(--cv-space-scale));
+}
+
+.cv-paper-sheet .cv-col-gap {
+  gap: calc(10px * var(--cv-space-scale));
+}
+
+.cv-paper-sheet .cv-aside-pad {
+  padding: calc(11px * var(--cv-space-scale));
+}
+
+.cv-paper-sheet .cv-list-gap {
+  display: flex;
+  flex-direction: column;
+  gap: calc(6px * var(--cv-space-scale));
+}
+
+.cv-paper-sheet .cv-list-gap-tight {
+  display: flex;
+  flex-direction: column;
+  gap: calc(4.5px * var(--cv-space-scale));
+}
+
+.cv-paper-sheet .cv-card-pad {
+  padding: calc(6.5px * var(--cv-space-scale)) calc(10px * var(--cv-space-scale));
+}
+
+.cv-paper-sheet .cv-card-pad-sm {
+  padding: calc(5.5px * var(--cv-space-scale)) calc(9px * var(--cv-space-scale));
+}
+
+.cv-paper-sheet .cv-heading-space {
+  padding-bottom: calc(3.5px * var(--cv-space-scale));
+  margin-bottom: calc(6px * var(--cv-space-scale));
+}
+
+.cv-paper-sheet .cv-stat-pad {
+  padding: calc(5.5px * var(--cv-space-scale)) calc(8.5px * var(--cv-space-scale));
+}
+
+.cv-paper-sheet .cv-pill-pad {
+  padding: calc(2.5px * var(--cv-space-scale)) calc(9px * var(--cv-space-scale));
+}
+
+.cv-paper-sheet .cv-chip-pad {
+  padding: calc(1.5px * var(--cv-space-scale)) calc(5.5px * var(--cv-space-scale));
+}
+
+.cv-paper-sheet .cv-icon {
+  width: calc(9.5px * var(--cv-font-scale));
+  height: calc(9.5px * var(--cv-font-scale));
+}
+
 @page {
   size: A4;
-  margin: 14mm 16mm;
+  margin: 0;
 }
 
 @media print {
   html,
   body {
     background: #ffffff !important;
-    color: #000000 !important;
     margin: 0 !important;
     padding: 0 !important;
-    width: auto !important;
-    height: auto !important;
-    overflow: visible !important;
+    width: 210mm !important;
+    height: 297mm !important;
+    overflow: hidden !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
-  /* Sembunyikan seluruh antarmuka web saat mencetak */
+  /* Matikan seluruh animasi/transition saat print agar selalu statis */
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  /* Sembunyikan seluruh UI web */
   body.printing-cv .no-print,
   .no-print {
     display: none !important;
   }
 
-  /* Cetak hanya area #cv-print-sheet tanpa bayangan, rounded, atau halaman kosong */
   body.printing-cv #root * {
     visibility: hidden !important;
   }
@@ -239,30 +387,39 @@ body {
     visibility: visible !important;
   }
 
-  body.printing-cv #cv-print-sheet {
-    position: absolute !important;
-    top: 0 !important;
-    left: 0 !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    min-height: 0 !important;
+  body.printing-cv .cv-scale-frame,
+  body.printing-cv .cv-scale-box,
+  body.printing-cv .cv-scale-inner,
+  body.printing-cv .cv-scale-anchor {
+    position: static !important;
+    width: 210mm !important;
+    height: 297mm !important;
+    max-width: 210mm !important;
+    max-height: 297mm !important;
     margin: 0 !important;
     padding: 0 !important;
-    border: 0 !important;
-    box-shadow: none !important;
-    border-radius: 0 !important;
-    background: #ffffff !important;
-    color: #000000 !important;
+    transform: none !important;
+    overflow: hidden !important;
   }
 
-  .cv-paper-sheet {
-    width: 100% !important;
-    max-width: 100% !important;
-    min-height: 0 !important;
+  body.printing-cv #cv-print-sheet {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 210mm !important;
+    height: 297mm !important;
+    max-width: 210mm !important;
+    max-height: 297mm !important;
     margin: 0 !important;
-    padding: 0 !important;
+    padding: var(--cv-pad-y) var(--cv-pad-x) !important;
     border: 0 !important;
     box-shadow: none !important;
     border-radius: 0 !important;
+    overflow: hidden !important;
+    background: #ffffff !important;
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
   }
 }

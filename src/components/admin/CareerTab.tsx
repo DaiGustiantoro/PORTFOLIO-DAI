@@ -385,8 +385,8 @@ export function CareerTab({
       <section className="rounded-3xl border border-[#101114]/10 bg-white p-6 md:p-7 shadow-xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-extrabold tracking-tight">Keahlian Terkelompok (CV Formal)</h2>
-            <p className="text-xs text-[#101114]/55">Tabel <code className="font-mono">skills_grouped</code> yang langsung mengisi tabel keahlian di CV Formal A4.</p>
+            <h2 className="text-lg font-extrabold tracking-tight">Keahlian Terkelompok (CV)</h2>
+            <p className="text-xs text-[#101114]/55">Tabel <code className="font-mono">skills_grouped</code> yang langsung mengisi bagian keahlian di CV.</p>
           </div>
           <button
             type="button"
@@ -403,7 +403,7 @@ export function CareerTab({
         <AdminModal
           open={Boolean(editSkill)}
           title={editSkill?.id ? 'Edit Keahlian' : 'Kelompok Keahlian Baru'}
-          subtitle="Mengisi tabel skills_grouped pada halaman publik dan CV Formal A4."
+          subtitle="Mengisi tabel skills_grouped pada halaman publik dan CV."
           onClose={() => setEditSkill(null)}
           onSubmit={saveSkill}
           busy={busy}

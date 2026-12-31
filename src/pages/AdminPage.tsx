@@ -149,7 +149,7 @@ export function AdminPage() {
 
   const tabs: { id: AdminTab; label: string; icon: React.ReactNode; count?: number }[] = [
     { id: 'profil', label: 'Profil', icon: <User className="h-4 w-4" /> },
-    { id: 'cv', label: 'CV Formal', icon: <FileText className="h-4 w-4" /> },
+    { id: 'cv', label: 'CV', icon: <FileText className="h-4 w-4" /> },
     {
       id: 'karya',
       label: 'Karya',

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ExternalLink, FileText, X } from 'lucide-react';
+import { sanitizePublicCvLabel } from '../../lib/cvSettings';
 import { useSiteContent } from '../../lib/SiteContentContext';
 import { safeUrl } from '../../lib/supabase';
 import type { ProjectRow } from '../../lib/types';
@@ -107,7 +108,7 @@ export function ProjectDetailModal({ project, onClose, onOpenCv }: ProjectDetail
                   className="inline-flex items-center gap-2 rounded-full bg-[#0061ff] px-4 py-2.5 text-xs font-bold text-white hover:brightness-110 cursor-pointer"
                 >
                   <FileText className="h-4 w-4" />
-                  {footerCfg.project_modal_cv_label || 'Lihat di CV Formal'}
+                  {sanitizePublicCvLabel(footerCfg.project_modal_cv_label, 'Lihat di CV')}
                 </button>
               ) : null}
               {safeUrl(project.demo_url) ? (

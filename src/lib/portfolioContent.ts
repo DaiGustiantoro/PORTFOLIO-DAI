@@ -348,8 +348,8 @@ export const FAQ_ITEMS = [
     a: 'Content creation, videografi, video editing (Adobe Premiere Pro & CapCut), color grading, pemodelan & animasi 3D (Blender), desain grafis & UI/UX (Figma UI/UX, Adobe Illustrator, Adobe Photoshop), caption copywriting, serta pembuatan website dan game HTML interaktif.',
   },
   {
-    q: 'Bagaimana cara kerja CV Formal otomatis di web ini?',
-    a: 'CV Formal dibangun otomatis langsung dari data yang sama dengan halaman web dan tersinkronkan ke Supabase. Tampilannya resmi rata kiri, hitam-putih A4 ATS-friendly (Times New Roman / Sans Formal) dan seluruh isi maupun bagian yang tampil dapat diatur langsung dari tab CV Formal di halaman /admin.',
+    q: 'Bagaimana cara kerja CV otomatis di web ini?',
+    a: 'CV dibangun otomatis 1 halaman langsung dari data yang sama dengan halaman web dan tersinkronkan ke Supabase. Kamu bisa mengatur foto, bio singkat, batas item tampil, maupun bagian yang aktif langsung dari tab CV di halaman /admin.',
   },
   {
     q: 'Proyek apa yang paling berkesan sejauh ini?',
@@ -361,7 +361,7 @@ export const FAQ_ITEMS = [
   },
   {
     q: 'Apakah data portofolio ini bisa diperbarui lewat dashboard admin?',
-    a: 'Ya. Seluruh data profil, nomor WhatsApp, pengaturan CV Formal, karya, pengalaman, pendidikan, keahlian, dan pencapaian sudah terhubung ke Supabase serta dapat dikelola langsung melalui halaman /admin dengan login aman.',
+    a: 'Ya. Seluruh data profil, nomor WhatsApp, pengaturan CV, karya, pengalaman, pendidikan, keahlian, dan pencapaian sudah terhubung ke Supabase serta dapat dikelola langsung melalui halaman /admin dengan login aman.',
   },
 ];
 

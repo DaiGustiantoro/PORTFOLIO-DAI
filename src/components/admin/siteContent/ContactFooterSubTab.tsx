@@ -1390,8 +1390,8 @@ export function ContactFooterSubTab({
           >
             {showModalLabels ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
             {showModalLabels
-              ? 'Sembunyikan Label Modal Detail Karya & CV Formal'
-              : 'Kelola Label Modal Detail Karya & Header Modal CV Formal'}
+              ? 'Sembunyikan Label Modal Detail Karya & CV'
+              : 'Kelola Label Modal Detail Karya & Header Modal CV'}
           </button>
 
           {showModalLabels ? (

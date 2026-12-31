@@ -30,6 +30,7 @@ import {
   Video,
   X,
 } from 'lucide-react';
+import { CvScaleFrame } from '../components/cv/CvScaleFrame';
 import { FormalCvSheet } from '../components/cv/FormalCvSheet';
 import { ContactBriefSection } from '../components/portfolio/ContactBriefSection';
 import { HangingChips } from '../components/portfolio/HangingChips';
@@ -64,6 +65,7 @@ import {
   sanitizeSocialHref,
 } from '../lib/contactBriefHelpers';
 import { downloadFormalCvDoc, triggerPrintFormalCv } from '../lib/cvExport';
+import { sanitizePublicCvLabel } from '../lib/cvSettings';
 import { renderPresetIcon } from '../lib/iconRegistry';
 import {
   FAQ_ITEMS,
@@ -613,7 +615,7 @@ export function PortfolioPage({
               className="inline-flex items-center gap-1.5 rounded-full bg-[#101114] px-3.5 sm:px-4 py-2 text-xs font-bold text-white hover:bg-[#0061ff] transition cursor-pointer"
             >
               <FileText className="h-3.5 w-3.5" />
-              <span>{navCfg.cv_button_label || 'CV Formal'}</span>
+              <span>{sanitizePublicCvLabel(navCfg.cv_button_label, 'CV')}</span>
             </motion.button>
             <button
               type="button"
@@ -2242,7 +2244,7 @@ export function PortfolioPage({
                       className="inline-flex items-center gap-2 rounded-full bg-[#0061ff] px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:brightness-110 transition cursor-pointer"
                     >
                       <Download className="h-4 w-4" />
-                      {aboutCfg.cv_button_label || 'Preview & Unduh CV Formal'}
+                      {sanitizePublicCvLabel(aboutCfg.cv_button_label, 'Preview & Unduh CV')}
                     </motion.button>
                   </MagneticWrap>
                   <MagneticWrap>
@@ -2543,7 +2545,7 @@ export function PortfolioPage({
             <motion.div
               role="dialog"
               aria-modal="true"
-              aria-label="Preview CV Formal A4"
+              aria-label="Preview CV"
               initial={{ opacity: 0, y: 24, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 16, scale: 0.96 }}
@@ -2554,11 +2556,13 @@ export function PortfolioPage({
               <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 border border-[#101114]/10">
                 <div>
                   <b className="block text-sm font-extrabold">
-                    {footerCfg.cv_modal_title || 'CV Formal Otomatis (A4 Hitam-Putih ATS)'}
+                    {sanitizePublicCvLabel(footerCfg.cv_modal_title, 'CV')}
                   </b>
                   <span className="text-[11px] text-[#101114]/55">
-                    {footerCfg.cv_modal_subtitle ||
-                      'Header rata kiri · Sinkron langsung dengan data Supabase & tab CV Formal /admin'}
+                    {sanitizePublicCvLabel(
+                      footerCfg.cv_modal_subtitle,
+                      '1 halaman ringkas · Sinkron langsung dengan data Supabase & tab CV /admin'
+                    )}
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -2568,7 +2572,7 @@ export function PortfolioPage({
                     className="inline-flex items-center gap-1.5 rounded-full bg-[#0061ff] px-4 py-2 text-xs font-bold text-white hover:brightness-110 cursor-pointer"
                   >
                     <Printer className="h-3.5 w-3.5" />
-                    Simpan PDF / Cetak A4
+                    Unduh / Cetak PDF
                   </button>
                   <button
                     type="button"
@@ -2588,9 +2592,9 @@ export function PortfolioPage({
                 </div>
               </div>
 
-              <div className="overflow-x-auto">
+              <CvScaleFrame>
                 <FormalCvSheet bundle={bundle} sheetId="cv-print-sheet" />
-              </div>
+              </CvScaleFrame>
             </motion.div>
           </motion.div>
         ) : null}
