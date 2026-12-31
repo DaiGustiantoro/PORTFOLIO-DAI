@@ -53,8 +53,10 @@ import {
   WordReveal,
   type RevealVariant,
 } from '../components/portfolio/MotionPrimitives';
+import { ProjectCategoryBadge } from '../components/portfolio/ProjectCategoryBadge';
 import { ProjectDetailModal } from '../components/portfolio/ProjectDetailModal';
 import { ProjectVisualCard } from '../components/portfolio/ProjectVisualCard';
+import { collectProjectCategories, isSameCategory } from '../lib/projectCategories';
 import {
   formatFooterCopyright,
   sanitizeNavOrAnchorHref,
@@ -360,18 +362,17 @@ export function PortfolioPage({
     [bundle.projects]
   );
 
-  const categories = useMemo(() => {
-    const set = new Set<string>();
-    for (const p of sortedProjects) {
-      if (p.category.trim()) set.add(p.category.trim());
-    }
-    return ['__ALL__', ...Array.from(set)];
-  }, [sortedProjects]);
+  const categories = useMemo(
+    () => ['__ALL__', ...collectProjectCategories(sortedProjects)],
+    [sortedProjects]
+  );
+
+  const effectiveFilter = categories.includes(activeFilter) ? activeFilter : '__ALL__';
 
   const filteredProjects = useMemo(() => {
-    if (activeFilter === '__ALL__') return sortedProjects;
-    return sortedProjects.filter((p) => p.category === activeFilter);
-  }, [sortedProjects, activeFilter]);
+    if (effectiveFilter === '__ALL__') return sortedProjects;
+    return sortedProjects.filter((p) => isSameCategory(p.category, effectiveFilter));
+  }, [sortedProjects, effectiveFilter]);
 
   const publishedAchievements = useMemo(
     () => bundle.achievements.filter((a) => a.status === 'published'),
@@ -1086,8 +1087,8 @@ export function PortfolioPage({
               const displayCat = isAll ? allFilterLabel : cat;
               const count = isAll
                 ? sortedProjects.length
-                : sortedProjects.filter((p) => p.category === cat).length;
-              const active = activeFilter === cat;
+                : sortedProjects.filter((p) => isSameCategory(p.category, cat)).length;
+              const active = effectiveFilter === cat;
               return (
                 <motion.button
                   key={cat}
@@ -1132,7 +1133,7 @@ export function PortfolioPage({
             <Reveal className="mt-6" variant="up">
               <HorizontalCarousel
                 itemCount={filteredProjects.length}
-                resetKey={activeFilter}
+                resetKey={effectiveFilter}
                 label="Karya Pilihan"
               >
                 {filteredProjects.map((project, idx) => (
@@ -1154,9 +1155,7 @@ export function PortfolioPage({
                       <div className="flex h-full flex-col">
                         <ProjectVisualCard project={project} />
                         <div className="mt-3.5 flex items-center justify-between gap-2 text-[11px] font-bold">
-                          <span className="rounded-full bg-[#f3f3f5] px-2.5 py-1 text-[#101114]/75 truncate">
-                            {project.category}
-                          </span>
+                          <ProjectCategoryBadge category={project.category} />
                           <span className="text-[#101114]/45 shrink-0">{project.year}</span>
                         </div>
                         <h3 className="mt-2 text-base font-extrabold tracking-tight group-hover:text-[#0061ff] transition-colors">

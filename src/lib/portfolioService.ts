@@ -537,10 +537,12 @@ export async function upsertProject(project: ProjectRow): Promise<ProjectRow> {
     .replace(/[^a-z0-9-_]+/g, '-')
     .replace(/^-+|-+$/g, '');
   if (!cleanId) throw new Error('ID karya wajib diisi (huruf kecil & tanda hubung).');
+  const cleanCategory = project.category.replace(/\s+/g, ' ').trim();
+  if (!cleanCategory) throw new Error('Kategori karya wajib diisi.');
   const payload = {
     id: cleanId,
     title: project.title.trim(),
-    category: project.category.trim(),
+    category: cleanCategory,
     year: project.year.trim(),
     role: project.role.trim(),
     tools: project.tools.trim(),

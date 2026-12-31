@@ -20,6 +20,7 @@ import {
 } from '../../lib/portfolioService';
 import { safeUrl, supabase } from '../../lib/supabase';
 import type { AchievementRow, AchievementStatus } from '../../lib/types';
+import { AdminModal } from './AdminModal';
 import {
   btnDark,
   btnPrimary,
@@ -519,23 +520,26 @@ export function AchievementsTab({
         ) : null}
       </section>
 
-      {editing ? (
-        <form
-          onSubmit={handleSave}
-          className="rounded-3xl border border-[#0061ff]/25 bg-white p-6 md:p-7 shadow-sm space-y-4"
-        >
-          <div className="flex items-center justify-between pb-3 border-b border-[#101114]/10">
-            <h3 className="text-base font-extrabold">
-              {editing.id ? 'Edit Pencapaian' : 'Tambah Pencapaian / Sertifikasi'}
-            </h3>
-            <button
-              type="button"
-              onClick={() => setEditing(null)}
-              className="rounded-full p-2 text-[#101114]/60 hover:bg-[#f3f3f5] cursor-pointer"
-            >
-              <X className="h-4 w-4" />
+      <AdminModal
+        open={Boolean(editing)}
+        title={editing?.id ? 'Edit Pencapaian' : 'Tambah Pencapaian / Sertifikasi'}
+        subtitle="Hanya item berstatus Published yang tampil di halaman depan & CV Formal A4."
+        onClose={() => setEditing(null)}
+        onSubmit={handleSave}
+        busy={busy}
+        footer={
+          <>
+            <button type="button" onClick={() => setEditing(null)} className={btnSoft}>
+              Batal
             </button>
-          </div>
+            <button type="submit" disabled={busy} className={btnPrimary}>
+              <Save className="h-4 w-4" />
+              {busy ? 'Menyimpan...' : 'Simpan'}
+            </button>
+          </>
+        }
+      >
+        {editing ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="md:col-span-2">
               <Field label="Judul Sertifikasi / Penghargaan">
@@ -610,17 +614,8 @@ export function AchievementsTab({
               </Field>
             </div>
           </div>
-          <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setEditing(null)} className={btnSoft}>
-              Batal
-            </button>
-            <button type="submit" disabled={busy} className={btnPrimary}>
-              <Save className="h-4 w-4" />
-              Simpan
-            </button>
-          </div>
-        </form>
-      ) : null}
+        ) : null}
+      </AdminModal>
 
       <div className="grid grid-cols-1 gap-3">
         {achievements.length === 0 ? (

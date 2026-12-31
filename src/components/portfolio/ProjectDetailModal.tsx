@@ -4,6 +4,7 @@ import { ExternalLink, FileText, X } from 'lucide-react';
 import { useSiteContent } from '../../lib/SiteContentContext';
 import { safeUrl } from '../../lib/supabase';
 import type { ProjectRow } from '../../lib/types';
+import { ProjectCategoryBadge } from './ProjectCategoryBadge';
 import { ProjectVisualCard } from './ProjectVisualCard';
 
 interface ProjectDetailModalProps {
@@ -56,9 +57,7 @@ export function ProjectDetailModal({ project, onClose, onOpenCv }: ProjectDetail
 
             <div className="pr-10">
               <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
-                <span className="rounded-full bg-[#0061ff]/10 px-3 py-1 text-[#0061ff]">
-                  {project.category}
-                </span>
+                <ProjectCategoryBadge category={project.category} className="px-3 py-1 text-xs" />
                 <span className="text-[#101114]/50">{project.year}</span>
               </div>
               <h3 className="mt-3 text-2xl font-extrabold tracking-tight">

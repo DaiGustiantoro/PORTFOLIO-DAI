@@ -3,8 +3,10 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, Search, X } from 'lucide-react';
 import { DetailPageShell } from '../../components/portfolio/DetailPageShell';
 import { TiltSpotlightCard } from '../../components/portfolio/MotionPrimitives';
+import { ProjectCategoryBadge } from '../../components/portfolio/ProjectCategoryBadge';
 import { ProjectDetailModal } from '../../components/portfolio/ProjectDetailModal';
 import { ProjectVisualCard } from '../../components/portfolio/ProjectVisualCard';
+import { collectProjectCategories, isSameCategory } from '../../lib/projectCategories';
 import type { PortfolioBundle, ProjectRow } from '../../lib/types';
 
 interface ProjectsDetailPageProps {
@@ -22,23 +24,24 @@ export function ProjectsDetailPage({ bundle, loading = false }: ProjectsDetailPa
     [bundle.projects]
   );
 
-  const categories = useMemo(() => {
-    const unique = new Set<string>();
-    for (const p of sortedProjects) {
-      if (p.category.trim()) unique.add(p.category.trim());
-    }
-    return ['__ALL__', ...Array.from(unique)];
-  }, [sortedProjects]);
+  const categories = useMemo(
+    () => ['__ALL__', ...collectProjectCategories(sortedProjects)],
+    [sortedProjects]
+  );
+
+  const effectiveCategory = categories.includes(activeCategory) ? activeCategory : '__ALL__';
 
   const filteredProjects = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return sortedProjects.filter((p) => {
-      if (activeCategory !== '__ALL__' && p.category !== activeCategory) return false;
+      if (effectiveCategory !== '__ALL__' && !isSameCategory(p.category, effectiveCategory)) {
+        return false;
+      }
       if (!q) return true;
       const haystack = `${p.title} ${p.summary} ${p.category} ${p.role} ${p.client} ${p.tools} ${p.year}`.toLowerCase();
       return haystack.includes(q);
     });
-  }, [sortedProjects, activeCategory, searchQuery]);
+  }, [sortedProjects, effectiveCategory, searchQuery]);
 
   return (
     <DetailPageShell
@@ -81,8 +84,8 @@ export function ProjectsDetailPage({ bundle, loading = false }: ProjectsDetailPa
             const label = isAll ? 'Semua' : cat;
             const count = isAll
               ? sortedProjects.length
-              : sortedProjects.filter((p) => p.category === cat).length;
-            const active = activeCategory === cat;
+              : sortedProjects.filter((p) => isSameCategory(p.category, cat)).length;
+            const active = effectiveCategory === cat;
             return (
               <button
                 key={cat}
@@ -169,9 +172,7 @@ export function ProjectsDetailPage({ bundle, loading = false }: ProjectsDetailPa
               <div className="flex h-full flex-col">
                 <ProjectVisualCard project={project} />
                 <div className="mt-3.5 flex items-center justify-between gap-2 text-[11px] font-bold">
-                  <span className="rounded-full bg-[#f3f3f5] px-2.5 py-1 text-[#101114]/75 truncate">
-                    {project.category}
-                  </span>
+                  <ProjectCategoryBadge category={project.category} />
                   <span className="text-[#101114]/45 shrink-0">{project.year}</span>
                 </div>
                 <h2 className="mt-2 text-base font-extrabold tracking-tight group-hover:text-[#0061ff] transition-colors">

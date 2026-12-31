@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pencil, Plus, Save, X } from 'lucide-react';
+import { Pencil, Plus, Save } from 'lucide-react';
 import {
   deleteEducation,
   deleteExperience,
@@ -9,6 +9,7 @@ import {
   upsertSkillGroup,
 } from '../../lib/portfolioService';
 import type { EducationRow, ExperienceRow, SkillGroupRow } from '../../lib/types';
+import { AdminModal } from './AdminModal';
 import {
   arrayToLines,
   btnDark,
@@ -189,15 +190,27 @@ export function CareerTab({
           </button>
         </div>
 
-        {editExp ? (
-          <form onSubmit={saveExp} className="rounded-2xl border border-[#0061ff]/25 bg-[#fbfbfc] p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <b className="text-sm">{editExp.id ? 'Edit Pengalaman' : 'Pengalaman Baru'}</b>
-              <button type="button" onClick={() => setEditExp(null)} className="p-1.5 rounded-full hover:bg-white cursor-pointer">
-                <X className="h-4 w-4" />
+        <AdminModal
+          open={Boolean(editExp)}
+          title={editExp?.id ? 'Edit Pengalaman' : 'Pengalaman Baru'}
+          subtitle="Tabel experiences (poin kontribusi disimpan sebagai array)."
+          onClose={() => setEditExp(null)}
+          onSubmit={saveExp}
+          busy={busy}
+          footer={
+            <>
+              <button type="button" onClick={() => setEditExp(null)} className={btnSoft}>
+                Batal
               </button>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <button type="submit" disabled={busy} className={btnPrimary}>
+                <Save className="h-4 w-4" />
+                {busy ? 'Menyimpan...' : 'Simpan'}
+              </button>
+            </>
+          }
+        >
+          {editExp ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Field label="Peran / Jabatan">
                 <input className={inputClass} required value={editExp.role} onChange={(e) => setEditExp({ ...editExp, role: e.target.value })} />
               </Field>
@@ -221,12 +234,8 @@ export function CareerTab({
                 </Field>
               </div>
             </div>
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setEditExp(null)} className={btnSoft}>Batal</button>
-              <button type="submit" disabled={busy} className={btnPrimary}><Save className="h-4 w-4" /> Simpan</button>
-            </div>
-          </form>
-        ) : null}
+          ) : null}
+        </AdminModal>
 
         <div className="space-y-3">
           {experiences.length === 0 ? (
@@ -290,15 +299,27 @@ export function CareerTab({
           </button>
         </div>
 
-        {editEdu ? (
-          <form onSubmit={saveEdu} className="rounded-2xl border border-[#0061ff]/25 bg-[#fbfbfc] p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <b className="text-sm">{editEdu.id ? 'Edit Pendidikan' : 'Pendidikan Baru'}</b>
-              <button type="button" onClick={() => setEditEdu(null)} className="p-1.5 rounded-full hover:bg-white cursor-pointer">
-                <X className="h-4 w-4" />
+        <AdminModal
+          open={Boolean(editEdu)}
+          title={editEdu?.id ? 'Edit Pendidikan' : 'Pendidikan Baru'}
+          subtitle="Tabel education (poin detail disimpan sebagai array)."
+          onClose={() => setEditEdu(null)}
+          onSubmit={saveEdu}
+          busy={busy}
+          footer={
+            <>
+              <button type="button" onClick={() => setEditEdu(null)} className={btnSoft}>
+                Batal
               </button>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <button type="submit" disabled={busy} className={btnPrimary}>
+                <Save className="h-4 w-4" />
+                {busy ? 'Menyimpan...' : 'Simpan'}
+              </button>
+            </>
+          }
+        >
+          {editEdu ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Field label="Institusi / Kampus">
                 <input className={inputClass} required value={editEdu.institution} onChange={(e) => setEditEdu({ ...editEdu, institution: e.target.value })} />
               </Field>
@@ -322,12 +343,8 @@ export function CareerTab({
                 </Field>
               </div>
             </div>
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setEditEdu(null)} className={btnSoft}>Batal</button>
-              <button type="submit" disabled={busy} className={btnPrimary}><Save className="h-4 w-4" /> Simpan</button>
-            </div>
-          </form>
-        ) : null}
+          ) : null}
+        </AdminModal>
 
         <div className="space-y-3">
           {education.length === 0 ? (
@@ -383,15 +400,28 @@ export function CareerTab({
           </button>
         </div>
 
-        {editSkill ? (
-          <form onSubmit={saveSkill} className="rounded-2xl border border-[#0061ff]/25 bg-[#fbfbfc] p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <b className="text-sm">{editSkill.id ? 'Edit Keahlian' : 'Kelompok Keahlian Baru'}</b>
-              <button type="button" onClick={() => setEditSkill(null)} className="p-1.5 rounded-full hover:bg-white cursor-pointer">
-                <X className="h-4 w-4" />
+        <AdminModal
+          open={Boolean(editSkill)}
+          title={editSkill?.id ? 'Edit Keahlian' : 'Kelompok Keahlian Baru'}
+          subtitle="Mengisi tabel skills_grouped pada halaman publik dan CV Formal A4."
+          onClose={() => setEditSkill(null)}
+          onSubmit={saveSkill}
+          busy={busy}
+          maxWidthClass="max-w-xl"
+          footer={
+            <>
+              <button type="button" onClick={() => setEditSkill(null)} className={btnSoft}>
+                Batal
               </button>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+              <button type="submit" disabled={busy} className={btnPrimary}>
+                <Save className="h-4 w-4" />
+                {busy ? 'Menyimpan...' : 'Simpan'}
+              </button>
+            </>
+          }
+        >
+          {editSkill ? (
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div className="md:col-span-3">
                 <Field label="Nama Kelompok (Label)">
                   <input className={inputClass} required value={editSkill.label} onChange={(e) => setEditSkill({ ...editSkill, label: e.target.value })} placeholder="Konten & Video" />
@@ -402,16 +432,12 @@ export function CareerTab({
               </Field>
               <div className="md:col-span-4">
                 <Field label="Daftar Keahlian / Tools (pisahkan dengan koma)">
-                  <textarea rows={2} className={inputClass} required value={editSkill.items} onChange={(e) => setEditSkill({ ...editSkill, items: e.target.value })} />
+                  <textarea rows={3} className={inputClass} required value={editSkill.items} onChange={(e) => setEditSkill({ ...editSkill, items: e.target.value })} />
                 </Field>
               </div>
             </div>
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setEditSkill(null)} className={btnSoft}>Batal</button>
-              <button type="submit" disabled={busy} className={btnPrimary}><Save className="h-4 w-4" /> Simpan</button>
-            </div>
-          </form>
-        ) : null}
+          ) : null}
+        </AdminModal>
 
         <div className="space-y-2.5">
           {skills.length === 0 ? (

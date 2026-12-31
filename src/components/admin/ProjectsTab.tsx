@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -9,7 +9,6 @@ import {
   Save,
   Trash2,
   Upload,
-  X,
 } from 'lucide-react';
 import {
   deleteProject,
@@ -17,8 +16,16 @@ import {
   uploadPortfolioImage,
   upsertProject,
 } from '../../lib/portfolioService';
+import {
+  collectProjectCategories,
+  DEFAULT_PROJECT_CATEGORIES,
+  isSameCategory,
+  normalizeCategoryName,
+} from '../../lib/projectCategories';
 import { safeUrl } from '../../lib/supabase';
 import type { ProjectRow } from '../../lib/types';
+import { ProjectCategoryBadge } from '../portfolio/ProjectCategoryBadge';
+import { AdminModal } from './AdminModal';
 import {
   arrayToLines,
   btnDark,
@@ -30,18 +37,13 @@ import {
   linesToArray,
 } from './AdminUi';
 
-const CATEGORY_OPTIONS = [
-  'Video & Color Grading',
-  '3D & Animasi',
-  'Desain & Branding',
-  'Web & Konten',
-];
+const NEW_CATEGORY_VALUE = '__NEW_CATEGORY__';
 
-function emptyProject(nextOrder: number): ProjectRow {
+function emptyProject(nextOrder: number, defaultCategory: string): ProjectRow {
   return {
     id: '',
     title: '',
-    category: 'Video & Color Grading',
+    category: defaultCategory,
     year: String(new Date().getFullYear()),
     role: '',
     tools: '',
@@ -62,6 +64,8 @@ interface ProjectsTabProps {
 
 export function ProjectsTab({ projects, onProjectsChanged, notify }: ProjectsTabProps) {
   const [editing, setEditing] = useState<ProjectRow | null>(null);
+  const [customCategoryMode, setCustomCategoryMode] = useState(false);
+  const [customCategoryText, setCustomCategoryText] = useState('');
   const [highlightsText, setHighlightsText] = useState('');
   const [isNew, setIsNew] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -70,21 +74,47 @@ export function ProjectsTab({ projects, onProjectsChanged, notify }: ProjectsTab
 
   const sorted = [...projects].sort((a, b) => a.sort_order - b.sort_order);
 
+  const categoryOptions = useMemo(
+    () =>
+      collectProjectCategories(projects, {
+        includeDefaults: true,
+        extra: editing && !customCategoryMode ? [editing.category] : undefined,
+      }),
+    [projects, editing, customCategoryMode]
+  );
+
+  const selectedCategoryValue = useMemo(() => {
+    if (!editing) return '';
+    return (
+      categoryOptions.find((c) => isSameCategory(c, editing.category)) ||
+      normalizeCategoryName(editing.category) ||
+      categoryOptions[0] ||
+      ''
+    );
+  }, [categoryOptions, editing]);
+
   function openNew() {
-    const p = emptyProject(sorted.length + 1);
+    const defaultCategory = categoryOptions[0] || DEFAULT_PROJECT_CATEGORIES[0];
+    const p = emptyProject(sorted.length + 1, defaultCategory);
     setEditing(p);
+    setCustomCategoryMode(false);
+    setCustomCategoryText('');
     setHighlightsText('');
     setIsNew(true);
   }
 
   function openEdit(item: ProjectRow) {
-    setEditing({ ...item });
+    setEditing({ ...item, category: normalizeCategoryName(item.category) });
+    setCustomCategoryMode(false);
+    setCustomCategoryText('');
     setHighlightsText(arrayToLines(item.highlights));
     setIsNew(false);
   }
 
   function cancelEdit() {
     setEditing(null);
+    setCustomCategoryMode(false);
+    setCustomCategoryText('');
     setIsNew(false);
   }
 
@@ -107,10 +137,18 @@ export function ProjectsTab({ projects, onProjectsChanged, notify }: ProjectsTab
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     if (!editing) return;
+    const finalCategory = normalizeCategoryName(
+      customCategoryMode ? customCategoryText : editing.category
+    );
+    if (!finalCategory) {
+      notify('error', 'Kategori karya tidak boleh kosong. Pilih kategori atau tulis nama kategori baru.');
+      return;
+    }
     setSaving(true);
     try {
       const saved = await upsertProject({
         ...editing,
+        category: finalCategory,
         highlights: linesToArray(highlightsText),
       });
       const exists = projects.some((p) => p.id === saved.id);
@@ -182,25 +220,27 @@ export function ProjectsTab({ projects, onProjectsChanged, notify }: ProjectsTab
         </button>
       </div>
 
-      {editing ? (
-        <form
-          onSubmit={handleSave}
-          className="rounded-3xl border border-[#0061ff]/25 bg-white p-6 md:p-7 shadow-sm space-y-5"
-        >
-          <div className="flex items-center justify-between pb-3 border-b border-[#101114]/10">
-            <h3 className="text-base font-extrabold">
-              {isNew ? 'Tambah Karya Baru' : `Edit Karya: ${editing.title}`}
-            </h3>
-            <button
-              type="button"
-              onClick={cancelEdit}
-              className="rounded-full p-2 text-[#101114]/60 hover:bg-[#f3f3f5] cursor-pointer"
-              aria-label="Tutup form"
-            >
-              <X className="h-4 w-4" />
+      <AdminModal
+        open={Boolean(editing)}
+        title={isNew ? 'Tambah Karya Baru' : `Edit Karya: ${editing?.title || ''}`}
+        subtitle="Isi detail karya dan kategori (bisa pilih dari daftar atau tambah baru)."
+        onClose={cancelEdit}
+        onSubmit={handleSave}
+        busy={saving || uploading}
+        maxWidthClass="max-w-3xl"
+        footer={
+          <>
+            <button type="button" onClick={cancelEdit} className={btnSoft}>
+              Batal
             </button>
-          </div>
-
+            <button type="submit" disabled={saving || uploading} className={btnPrimary}>
+              <Save className="h-4 w-4" />
+              {saving ? 'Menyimpan...' : 'Simpan Karya'}
+            </button>
+          </>
+        }
+      >
+        {editing ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Field label="ID Unik (Slug)" hint="Contoh: rawalo-anyami (huruf kecil & tanda hubung)">
               <input
@@ -233,18 +273,58 @@ export function ProjectsTab({ projects, onProjectsChanged, notify }: ProjectsTab
                 required
               />
             </Field>
-            <Field label="Kategori">
-              <select
-                value={editing.category}
-                onChange={(e) => setEditing({ ...editing, category: e.target.value })}
-                className={inputClass}
-              >
-                {CATEGORY_OPTIONS.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+            <Field
+              label="Kategori"
+              hint={
+                customCategoryMode
+                  ? 'Ketik nama kategori bebas (contoh: IoT & Hardware)'
+                  : 'Otomatis menggabungkan preset bawaan dan kategori karya di Supabase'
+              }
+            >
+              {customCategoryMode ? (
+                <div className="space-y-2">
+                  <input
+                    type="text"
+                    autoFocus
+                    value={customCategoryText}
+                    onChange={(e) => setCustomCategoryText(e.target.value)}
+                    placeholder="Contoh: IoT & Hardware"
+                    className={inputClass}
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCustomCategoryMode(false);
+                      setCustomCategoryText('');
+                    }}
+                    className="text-xs font-bold text-[#0061ff] hover:underline cursor-pointer"
+                  >
+                    ← Pilih dari daftar kategori
+                  </button>
+                </div>
+              ) : (
+                <select
+                  value={selectedCategoryValue}
+                  onChange={(e) => {
+                    if (e.target.value === NEW_CATEGORY_VALUE) {
+                      setCustomCategoryMode(true);
+                      setCustomCategoryText('');
+                      return;
+                    }
+                    setEditing({ ...editing, category: e.target.value });
+                  }}
+                  className={inputClass}
+                  required
+                >
+                  {categoryOptions.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                  <option value={NEW_CATEGORY_VALUE}>+ Tambah kategori baru...</option>
+                </select>
+              )}
             </Field>
             <Field label="Tahun">
               <input
@@ -366,18 +446,8 @@ export function ProjectsTab({ projects, onProjectsChanged, notify }: ProjectsTab
               </div>
             </div>
           </div>
-
-          <div className="flex flex-wrap justify-end gap-2 pt-2">
-            <button type="button" onClick={cancelEdit} className={btnSoft}>
-              Batal
-            </button>
-            <button type="submit" disabled={saving} className={btnPrimary}>
-              <Save className="h-4 w-4" />
-              {saving ? 'Menyimpan...' : 'Simpan Karya'}
-            </button>
-          </div>
-        </form>
-      ) : null}
+        ) : null}
+      </AdminModal>
 
       <div className="grid grid-cols-1 gap-3">
         {sorted.length === 0 ? (
@@ -409,7 +479,7 @@ export function ProjectsTab({ projects, onProjectsChanged, notify }: ProjectsTab
                   <span className="rounded-full bg-[#eef4ff] px-2.5 py-0.5 text-[#0061ff]">
                     #{item.sort_order}
                   </span>
-                  <span className="text-[#101114]/60">{item.category}</span>
+                  <ProjectCategoryBadge category={item.category} className="py-0.5" />
                   <span className="text-[#101114]/35">·</span>
                   <span className="text-[#101114]/55">{item.year}</span>
                 </div>

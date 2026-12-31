@@ -1,6 +1,8 @@
 import { Box, Code2, Film, Layers, Palette, PenTool, Sparkles, Tv } from 'lucide-react';
+import { getProjectCategoryStyle } from '../../lib/projectCategories';
 import { safeUrl } from '../../lib/supabase';
 import type { ProjectRow } from '../../lib/types';
+import { ProjectCategoryIcon } from './ProjectCategoryBadge';
 
 export function ProjectVisualCard({ project }: { project: ProjectRow }) {
   const imgUrl = safeUrl(project.image_url);
@@ -188,15 +190,22 @@ function ProjectArtworkFallback({ project }: { project: ProjectRow }) {
           </div>
         </div>
       );
-    default:
+    default: {
+      const catStyle = getProjectCategoryStyle(project.category);
       return (
-        <div className="relative h-full w-full overflow-hidden bg-gradient-to-br from-[#101114] via-[#2b3040] to-[#0061ff] p-4 flex flex-col justify-between text-white">
-          <span className="text-[10px] font-bold uppercase tracking-widest opacity-80">
-            {project.category}
-          </span>
+        <div
+          className={`relative h-full w-full overflow-hidden bg-gradient-to-br ${catStyle.artworkGradient} p-4 flex flex-col justify-between text-white`}
+        >
+          <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-widest opacity-90">
+            <span className="inline-flex items-center gap-1.5 truncate">
+              <ProjectCategoryIcon iconKey={catStyle.iconKey} className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">{project.category || 'Lainnya'}</span>
+            </span>
+          </div>
           <div className="text-base font-extrabold line-clamp-2">{project.title}</div>
           <span className="text-[11px] opacity-75">{project.year}</span>
         </div>
       );
+    }
   }
 }
