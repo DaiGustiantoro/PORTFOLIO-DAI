@@ -1,4 +1,9 @@
 import { resolveFormalCvData } from '../components/cv/FormalCvSheet';
+import {
+  computeCvPrintFitScale,
+  CV_SHEET_HEIGHT_PX,
+  SAFE_PRINT_BOTTOM_BUFFER_PX,
+} from './cvSettings';
 import type { PortfolioBundle } from './types';
 
 function esc(val: string): string {
@@ -9,17 +14,90 @@ function esc(val: string): string {
     .replace(/"/g, '&quot;');
 }
 
+const PRINT_ROOT_ID = 'cv-print-root';
+
+function removePrintRoot(): void {
+  const existing = document.getElementById(PRINT_ROOT_ID);
+  if (existing) existing.remove();
+}
+
+function waitTwoFrames(): Promise<void> {
+  return new Promise((resolve) => {
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => resolve());
+    });
+  });
+}
+
 export function triggerPrintFormalCv(): void {
-  document.body.classList.add('printing-cv');
+  const source = document.getElementById('cv-print-sheet');
+  removePrintRoot();
+
+  let cleanupTimer = 0;
+  let cleaned = false;
   const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    if (cleanupTimer) window.clearTimeout(cleanupTimer);
     document.body.classList.remove('printing-cv');
+    removePrintRoot();
     window.removeEventListener('afterprint', cleanup);
   };
+
   window.addEventListener('afterprint', cleanup);
-  window.setTimeout(() => {
+
+  const runPrint = async () => {
+    if (source) {
+      const printRoot = document.createElement('div');
+      printRoot.id = PRINT_ROOT_ID;
+      printRoot.className = 'is-measuring';
+
+      const clone = source.cloneNode(true) as HTMLElement;
+      clone.removeAttribute('id');
+      clone.classList.add('cv-print-clone-sheet');
+      clone.style.setProperty('--cv-print-fit', '1');
+
+      printRoot.appendChild(clone);
+      document.body.appendChild(printRoot);
+
+      try {
+        if (document.fonts?.ready) {
+          await document.fonts.ready;
+        }
+        await waitTwoFrames();
+
+        const styles = window.getComputedStyle(clone);
+        const padTop = parseFloat(styles.paddingTop) || 0;
+        const padBottom = parseFloat(styles.paddingBottom) || 0;
+        const inner = clone.querySelector<HTMLElement>('.cv-sheet-inner');
+
+        if (inner) {
+          const prevMinHeight = inner.style.minHeight;
+          inner.style.minHeight = '0';
+          const naturalInnerHeight = inner.scrollHeight;
+          inner.style.minHeight = prevMinHeight;
+
+          const safeAvailInner =
+            CV_SHEET_HEIGHT_PX - padTop - padBottom - SAFE_PRINT_BOTTOM_BUFFER_PX;
+          const fit = computeCvPrintFitScale(naturalInnerHeight, safeAvailInner, 0.82);
+          if (fit < 1) {
+            clone.style.setProperty('--cv-print-fit', String(fit));
+          }
+        }
+      } catch {
+        // Tetap lanjut cetak dengan skala 1 jika pengukuran gagal
+      } finally {
+        printRoot.classList.remove('is-measuring');
+      }
+    }
+
+    document.body.classList.add('printing-cv');
+    await waitTwoFrames();
     window.print();
-    window.setTimeout(cleanup, 1200);
-  }, 60);
+    cleanupTimer = window.setTimeout(cleanup, 15000);
+  };
+
+  void runPrint();
 }
 
 export function downloadFormalCvDoc(bundle: PortfolioBundle): void {

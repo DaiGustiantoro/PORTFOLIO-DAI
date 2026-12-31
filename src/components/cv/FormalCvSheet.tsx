@@ -6,6 +6,7 @@ import {
   formatWhatsappDisplay,
   normalizeCvSettings,
   resolveCvTextSizePreset,
+  SAFE_PRINT_BOTTOM_BUFFER_PX,
   splitAchievementsForCv,
   truncateClean,
 } from '../../lib/cvSettings';
@@ -353,9 +354,13 @@ export function FormalCvSheet({
       const styles = window.getComputedStyle(sheet);
       const padTop = parseFloat(styles.paddingTop) || 0;
       const padBottom = parseFloat(styles.paddingBottom) || 0;
-      const availHeight = sheet.clientHeight - padTop - padBottom;
-      const contentHeight = inner.scrollHeight;
-      onOverflowChange(Math.max(0, Math.ceil(contentHeight - availHeight)));
+      const safeAvailHeight =
+        sheet.clientHeight - padTop - padBottom - SAFE_PRINT_BOTTOM_BUFFER_PX;
+      const prevMinHeight = inner.style.minHeight;
+      inner.style.minHeight = '0';
+      const naturalContentHeight = inner.scrollHeight;
+      inner.style.minHeight = prevMinHeight;
+      onOverflowChange(Math.max(0, Math.ceil(naturalContentHeight - safeAvailHeight)));
     };
 
     measure();
@@ -410,7 +415,7 @@ export function FormalCvSheet({
       className="cv-paper-sheet"
       style={sheetStyle}
     >
-      <div ref={innerRef} className="flex flex-col shrink-0 min-h-full">
+      <div ref={innerRef} className="cv-sheet-inner flex flex-col shrink-0 min-h-full">
         {/* ================= HEADER ADAPTIF ================= */}
         {cv.showPhoto && cv.photoUrl ? (
           /* MODE DENGAN FOTO */

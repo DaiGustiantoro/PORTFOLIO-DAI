@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  computeCvPrintFitScale,
   extractOrganizationsForCv,
   normalizeCvSettings,
   resolveCvTextSizePreset,
@@ -162,5 +163,15 @@ test('resolveCvTextSizePreset scales font, spacing, line-height, and padding mon
   assert.equal(kompak.paddingMm.y < sedang.paddingMm.y && sedang.paddingMm.y < lega.paddingMm.y, true);
   assert.equal(fallback.key, '10.5pt');
 });
+
+test('computeCvPrintFitScale leaves fitting content at 1 and shrinks slight overflow safely', () => {
+  assert.equal(computeCvPrintFitScale(950, 1030), 1);
+  assert.equal(computeCvPrintFitScale(1030, 1030), 1);
+  const slight = computeCvPrintFitScale(1090, 1030);
+  assert.equal(slight < 1 && slight > 0.9, true);
+  assert.equal(computeCvPrintFitScale(2000, 1030, 0.82), 0.82);
+  assert.equal(computeCvPrintFitScale(0, 1030), 1);
+});
+
 
 

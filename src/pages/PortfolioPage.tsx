@@ -181,6 +181,7 @@ export function PortfolioPage({
   const [activeFilter, setActiveFilter] = useState('__ALL__');
   const [selectedProject, setSelectedProject] = useState<ProjectRow | null>(null);
   const [cvModalOpen, setCvModalOpen] = useState(false);
+  const [cvOverflowPx, setCvOverflowPx] = useState(0);
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
@@ -2540,7 +2541,7 @@ export function PortfolioPage({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setCvModalOpen(false)}
-            className="fixed inset-0 z-50 flex flex-col bg-black/70 backdrop-blur-xs overflow-y-auto p-3 sm:p-6"
+            className="cv-print-backdrop fixed inset-0 z-50 flex flex-col bg-black/70 backdrop-blur-xs overflow-y-auto p-3 sm:p-6"
           >
             <motion.div
               role="dialog"
@@ -2551,7 +2552,7 @@ export function PortfolioPage({
               exit={{ opacity: 0, y: 16, scale: 0.96 }}
               transition={{ duration: 0.25, ease: EASE_SMOOTH }}
               onClick={(e) => e.stopPropagation()}
-              className="mx-auto w-full max-w-[230mm] rounded-3xl bg-[#eceef2] p-3 sm:p-6 shadow-2xl"
+              className="cv-print-dialog mx-auto w-full max-w-[230mm] rounded-3xl bg-[#eceef2] p-3 sm:p-6 shadow-2xl"
             >
               <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 border border-[#101114]/10">
                 <div>
@@ -2592,8 +2593,23 @@ export function PortfolioPage({
                 </div>
               </div>
 
+              {cvOverflowPx > 2 ? (
+                <div
+                  role="alert"
+                  className="no-print mb-3 rounded-2xl border border-[#d97706]/30 bg-[#fffbeb] px-4 py-2.5 text-xs font-medium text-[#92400e]"
+                >
+                  Isi CV cukup padat (±{Math.max(1, Math.round(cvOverflowPx / 3.78))} mm melewati
+                  batas aman cetak). Saat klik <b>Unduh / Cetak PDF</b>, skala cetak otomatis
+                  disesuaikan ringan agar semua isi dan footer tetap utuh 1 halaman.
+                </div>
+              ) : null}
+
               <CvScaleFrame>
-                <FormalCvSheet bundle={bundle} sheetId="cv-print-sheet" />
+                <FormalCvSheet
+                  bundle={bundle}
+                  sheetId="cv-print-sheet"
+                  onOverflowChange={setCvOverflowPx}
+                />
               </CvScaleFrame>
             </motion.div>
           </motion.div>

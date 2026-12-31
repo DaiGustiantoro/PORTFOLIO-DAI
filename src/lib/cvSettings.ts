@@ -294,3 +294,29 @@ export function resolveCvTextSizePreset(size: unknown): CvTextSizePreset {
   return CV_TEXT_SIZE_PRESETS[asFontSize(size)];
 }
 
+export const CV_SHEET_HEIGHT_PX = 1122.52; // 297mm @ 96dpi
+export const SAFE_PRINT_BOTTOM_BUFFER_PX = 24; // ~6.3mm ruang pengaman cetak bawah
+
+/**
+ * Menghitung faktor skala cetak ringan agar isi CV selalu utuh dalam 1 halaman
+ * ketika tinggi konten asli mendekati atau sedikit melewati batas aman cetak.
+ */
+export function computeCvPrintFitScale(
+  naturalInnerHeightPx: number,
+  availableInnerHeightPx: number,
+  minScale = 0.82
+): number {
+  if (!Number.isFinite(naturalInnerHeightPx) || !Number.isFinite(availableInnerHeightPx)) {
+    return 1;
+  }
+  if (naturalInnerHeightPx <= 0 || availableInnerHeightPx <= 0) {
+    return 1;
+  }
+  if (naturalInnerHeightPx <= availableInnerHeightPx) {
+    return 1;
+  }
+  const raw = availableInnerHeightPx / naturalInnerHeightPx;
+  return Math.max(minScale, Math.min(1, Number(raw.toFixed(4))));
+}
+
+
