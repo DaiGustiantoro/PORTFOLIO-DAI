@@ -802,7 +802,7 @@ export function PortfolioPage({
                     className="inline-flex items-center gap-2 rounded-full bg-[#0061ff] px-6 py-3 text-sm font-bold text-white shadow-[0_10px_28px_rgba(0,97,255,0.28)] hover:brightness-110 transition cursor-pointer"
                   >
                     <Download className="h-4 w-4" />
-                    {heroCfg.cta_cv_label}
+                    {sanitizePublicCvLabel(heroCfg.cta_cv_label, 'Unduh CV')}
                   </motion.button>
                 </MagneticWrap>
                 <MagneticWrap>

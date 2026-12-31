@@ -37,6 +37,19 @@ function AppRoutes() {
     };
   }, []);
 
+  // Cegah /admin dan /login terindeks mesin pencari; kembalikan ke index, follow di rute publik
+  useEffect(() => {
+    const robotsValue =
+      route === '/admin' || route === '/login' ? 'noindex, nofollow' : 'index, follow';
+    let meta = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.setAttribute('name', 'robots');
+      document.head.appendChild(meta);
+    }
+    meta.setAttribute('content', robotsValue);
+  }, [route]);
+
   // Scroll ke atas setiap berpindah halaman, atau ke elemen target jika ada hash (misal /#kontak)
   useEffect(() => {
     if (window.location.hash && window.location.hash.length > 1 && !window.location.hash.startsWith('#/')) {
