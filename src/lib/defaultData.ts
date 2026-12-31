@@ -315,13 +315,13 @@ export const DEFAULT_PORTFOLIO: PortfolioBundle = {
     {
       id: '55555555-5555-4555-8555-555555555501',
       platform: 'Instagram',
-      url: 'https://instagram.com/',
+      url: 'https://www.instagram.com/daigustiantoro_',
       sort_order: 1,
     },
     {
       id: '55555555-5555-4555-8555-555555555502',
       platform: 'GitHub',
-      url: 'https://github.com/',
+      url: 'https://github.com/DaiGustiantoro',
       sort_order: 2,
     },
   ],
